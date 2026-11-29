@@ -47,7 +47,7 @@ Hệ thống **Website Thương mại Điện tử Ngành Thời trang tích h�
 * **Trí tuệ nhân tạo (AI Engine):** Google Generative AI SDK (`@google/generative-ai` - Gemini Pro/Flash).
 
 ### 🧪 Kiểm thử phần mềm 
-* **E2E Automation Testing:** Microsoft Playwright Test (20+ kịch bản tự động toàn diện bao quát 5 phân hệ: Xác thực tài khoản, Quản lý hồ sơ cá nhân, Luồng mua hàng & Thanh toán COD, Tạo sản phẩm đa biến thể Admin, và Quản lý giỏ hàng & Tìm kiếm sản phẩm).
+* **E2E Automation Testing:** Microsoft Playwright Test (31 kịch bản kiểm thử tự động toàn diện bao quát 5 phân hệ cốt lõi: Xác thực tài khoản, Quản lý hồ sơ cá nhân, Luồng mua hàng & Thanh toán COD, Tạo sản phẩm đa biến thể Stepper Admin, và Quản lý giỏ hàng & Tìm kiếm sản phẩm).
 
 ---
 
@@ -157,6 +157,28 @@ Hệ thống được thiết kế chuẩn hóa quan hệ nhằm đáp ứng mô
      ```bash
      npx playwright show-report
      ```
+
+5. **Danh mục 31 Kịch bản Kiểm thử Tự động (Playwright E2E):**
+   * **Phân hệ 1: Xác thực tài khoản (`01_auth.spec.ts` - 7 tests):** Đăng ký hợp lệ, Báo lỗi thiếu trường, Sai mật khẩu xác nhận, Đăng nhập người dùng thành công, Báo lỗi sai mật khẩu, Báo lỗi để trống đăng nhập, Báo lỗi trùng email.
+   * **Phân hệ 2: Quản lý hồ sơ cá nhân (`02_profile.spec.ts` - 4 tests):** Xem thông tin hồ sơ cá nhân, Cập nhật họ tên mới, Validate số điện thoại không hợp lệ, Validate họ tên quá ngắn.
+   * **Phân hệ 3: Bán hàng & Đặt hàng E2E (`03_order_flow.spec.ts` - 2 tests):** Toàn bộ quy trình mua hàng và thanh toán COD từ giỏ hàng đến đặt hàng thành công, Tra cứu lịch sử đơn hàng.
+   * **Phân hệ 4: Quản trị - Tạo sản phẩm Stepper (`04_product_creation.spec.ts` - 14 tests):**
+     * `[PRODUCT-01]`: Tạo sản phẩm hoàn chỉnh qua 3 bước Stepper (Thông tin chung -> Màu sắc & Ảnh -> Biến thể & Giá).
+     * `[PRODUCT-02]`: Validate bắt buộc nhập tên sản phẩm ở Bước 1.
+     * `[PRODUCT-03]`: Validate bắt buộc chọn danh mục ở Bước 1.
+     * `[PRODUCT-04]`: Validate bắt buộc chọn thương hiệu ở Bước 1.
+     * `[PRODUCT-05]`: Validate bắt buộc chọn form dáng ở Bước 1.
+     * `[PRODUCT-06]`: Validate bắt buộc nhập tên màu sắc ở Bước 2.
+     * `[PRODUCT-07]`: Validate bắt buộc tải lên ít nhất 1 ảnh cho mỗi nhóm màu ở Bước 2.
+     * `[PRODUCT-08]`: Cảnh báo khi người dùng xóa nhóm màu duy nhất còn lại ở Bước 2.
+     * `[PRODUCT-09]`: Thêm nhóm màu mới và xóa màu thông qua Modal xác nhận.
+     * `[PRODUCT-10]`: Nút Quay lại từ Bước 2 về Bước 1 bảo toàn dữ liệu đã nhập.
+     * `[PRODUCT-11]`: Validate biến thể khi để trống Size hoặc Giá bán <= 0 ở Bước 3.
+     * `[PRODUCT-12]`: Cảnh báo khi người dùng xóa biến thể duy nhất của màu ở Bước 3.
+     * `[PRODUCT-13]`: Thêm biến thể kích thước mới và xóa qua Modal xác nhận ở Bước 3.
+     * `[PRODUCT-14]`: Nút Hủy bỏ trong Modal xác nhận lưu sản phẩm giữ nguyên trạng thái ở Bước 3.
+   * **Phân hệ 5: Tìm kiếm & Giỏ hàng (`05_cart_and_search.spec.ts` - 4 tests):** Tìm kiếm sản phẩm theo từ khóa từ Header, Hiển thị giỏ hàng rỗng, Thêm sản phẩm vào giỏ hàng từ trang chi tiết, Xóa sản phẩm khỏi giỏ hàng.
+
 
 ---
 
