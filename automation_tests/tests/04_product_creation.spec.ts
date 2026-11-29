@@ -306,8 +306,8 @@ test.describe('Phân hệ Quản trị: Luồng Tạo sản phẩm mới (Hà V�
     await page.getByRole('button', { name: /TIẾP THEO/i }).click();
     await expect(page.locator('h2', { hasText: 'Bước 2: Màu sắc & Ảnh' })).toBeVisible({ timeout: 10000 });
 
-    // Nhấn nút QUAY LẠI
-    await page.getByRole('button', { name: /QUAY LẠI/i }).click();
+    // Nhấn nút QUAY LẠI (chính xác nút QUAY LẠI của Stepper)
+    await page.getByRole('button', { name: 'QUAY LẠI', exact: true }).click();
     await expect(page.locator('h2', { hasText: 'Bước 1: Thông tin sản phẩm' })).toBeVisible({ timeout: 10000 });
 
     // Xác nhận dữ liệu tên sản phẩm vẫn còn nguyên

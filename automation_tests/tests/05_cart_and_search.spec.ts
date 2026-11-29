@@ -44,8 +44,8 @@ test.describe('Phân hệ Tìm kiếm & Giỏ hàng (Hà Văn Thế)', () => {
     await page.waitForLoadState('networkidle');
 
     // 3. Kiểm tra thông báo giỏ hàng rỗng
-    await expect(page.locator('text=Túi đồ của bạn đang trống').first()).toBeVisible({ timeout: 10000 });
-    await expect(page.getByRole('link', { name: /Khám phá ngay|Tiếp tục chọn đồ/i }).first()).toBeVisible();
+    await expect(page.locator('text=Giỏ hàng của bạn đang trống').first()).toBeVisible({ timeout: 10000 });
+    await expect(page.getByRole('link', { name: /Khám phá bộ sưu tập ngay|Khám phá ngay/i }).first()).toBeVisible();
   });
 
   test('[CART-02] Thêm sản phẩm vào giỏ hàng thành công từ trang chi tiết sản phẩm', async ({ page }) => {
@@ -63,22 +63,39 @@ test.describe('Phân hệ Tìm kiếm & Giỏ hàng (Hà Văn Thế)', () => {
       productCard = page.locator('a[href^="/product/"]').first();
     }
     await expect(productCard).toBeVisible({ timeout: 10000 });
-    await productCard.click();
 
-    // 3. Tại trang chi tiết, chọn biến thể size
-    await page.waitForLoadState('networkidle');
-    const sizeButtons = page.locator('button').filter({ hasText: /^(S|M|L|XL|2XL|XXL|[0-9]{2})$/ });
-    if (await sizeButtons.count() > 0) {
-      await sizeButtons.first().click();
+    const productHref = await productCard.getAttribute('href');
+    if (productHref) {
+      await page.goto(productHref, { waitUntil: 'domcontentloaded' });
+    } else {
+      await productCard.click();
+    }
+
+    // 3. Tại trang chi tiết sản phẩm - Đợi nạp xong dữ liệu
+    await page.waitForURL(/.*product\/.+/, { timeout: 10000 });
+    const addToCartBtn = page.locator('button', { hasText: 'Thêm vào giỏ hàng' });
+    await expect(addToCartBtn).toBeVisible({ timeout: 15000 });
+
+    // Chọn màu sắc đầu tiên (nếu có lựa chọn màu)
+    const colorBtn = page.locator('button:has(span.rounded-full)').first();
+    if (await colorBtn.isVisible().catch(() => false)) {
+      await colorBtn.click();
+      await page.waitForTimeout(500);
+    }
+
+    // Chọn kích cỡ Size (nút size như L, XL, M, S, 28, 29, 30...)
+    const sizeBtn = page.getByRole('button', { name: /^(L|XL|M|S|XXL|28|29|30|31|32|33|[0-9]+)$/ }).first();
+    if (await sizeBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
+      await sizeBtn.click();
+      await page.waitForTimeout(500);
     }
 
     // 4. Nhấn Thêm vào giỏ hàng
-    const addToCartBtn = page.getByRole('button', { name: /Thêm vào giỏ hàng/i });
     await expect(addToCartBtn).toBeEnabled({ timeout: 5000 });
     await addToCartBtn.click();
 
     // 5. Kiểm tra thông báo thành công
-    await expect(page.locator('text=Thêm vào giỏ hàng thành công').first()).toBeVisible({ timeout: 5000 });
+    await expect(page.locator('text=Đã thêm sản phẩm vào giỏ hàng thành công').first()).toBeVisible({ timeout: 7000 });
   });
 
   test('[CART-03] Xóa sản phẩm khỏi giỏ hàng thành công', async ({ page }) => {
@@ -94,28 +111,44 @@ test.describe('Phân hệ Tìm kiếm & Giỏ hàng (Hà Văn Thế)', () => {
       await page.goto('/', { waitUntil: 'domcontentloaded' });
       productCard = page.locator('a[href^="/product/"]').first();
     }
-    await productCard.click();
-    await page.waitForLoadState('networkidle');
-
-    const sizeButtons = page.locator('button').filter({ hasText: /^(S|M|L|XL|2XL|XXL|[0-9]{2})$/ });
-    if (await sizeButtons.count() > 0) {
-      await sizeButtons.first().click();
+    const productHref = await productCard.getAttribute('href');
+    if (productHref) {
+      await page.goto(productHref, { waitUntil: 'domcontentloaded' });
+    } else {
+      await productCard.click();
     }
-    const addToCartBtn = page.getByRole('button', { name: /Thêm vào giỏ hàng/i });
+
+    await page.waitForURL(/.*product\/.+/, { timeout: 10000 });
+    const addToCartBtn = page.locator('button', { hasText: 'Thêm vào giỏ hàng' });
+    await expect(addToCartBtn).toBeVisible({ timeout: 15000 });
+
+    const colorBtn = page.locator('button:has(span.rounded-full)').first();
+    if (await colorBtn.isVisible().catch(() => false)) {
+      await colorBtn.click();
+      await page.waitForTimeout(500);
+    }
+
+    const sizeBtn = page.getByRole('button', { name: /^(L|XL|M|S|XXL|28|29|30|31|32|33|[0-9]+)$/ }).first();
+    if (await sizeBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
+      await sizeBtn.click();
+      await page.waitForTimeout(500);
+    }
+
+    await expect(addToCartBtn).toBeEnabled({ timeout: 5000 });
     await addToCartBtn.click();
-    await expect(page.locator('text=Thêm vào giỏ hàng thành công').first()).toBeVisible({ timeout: 5000 });
+    await expect(page.locator('text=Đã thêm sản phẩm vào giỏ hàng thành công').first()).toBeVisible({ timeout: 7000 });
 
     // 3. Vào trang giỏ hàng
     await page.goto('/cart', { waitUntil: 'domcontentloaded' });
     await page.waitForLoadState('networkidle');
 
-    // 4. Bấm nút xóa (icon thùng rác) của món đồ
-    const deleteBtn = page.locator('button:has(svg.lucide-trash-2), button:has(svg.lucide-trash)').first();
-    await expect(deleteBtn).toBeVisible({ timeout: 5000 });
+    // 4. Bấm nút xóa (icon thùng rác hoặc title="Xóa sản phẩm") của món đồ
+    const deleteBtn = page.locator('button[title="Xóa sản phẩm"], button:has(svg.lucide-trash-2), button:has(svg.lucide-trash)').first();
+    await expect(deleteBtn).toBeVisible({ timeout: 10000 });
     await deleteBtn.click();
 
-    // 5. Modal xác nhận xuất hiện -> Bấm nút xác nhận "Xóa sản phẩm"
-    const confirmDeleteBtn = page.getByRole('button', { name: /Xóa sản phẩm/i });
+    // 5. Modal xác nhận xuất hiện -> Bấm nút xác nhận "Đồng ý xóa"
+    const confirmDeleteBtn = page.getByRole('button', { name: 'Đồng ý xóa' });
     await expect(confirmDeleteBtn).toBeVisible({ timeout: 5000 });
     await confirmDeleteBtn.click();
 
