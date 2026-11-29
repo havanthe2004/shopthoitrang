@@ -47,7 +47,7 @@ Hệ thống **Website Thương mại Điện tử Ngành Thời trang tích h�
 * **Trí tuệ nhân tạo (AI Engine):** Google Generative AI SDK (`@google/generative-ai` - Gemini Pro/Flash).
 
 ### 🧪 Kiểm thử phần mềm 
-* **E2E Automation Testing:** Microsoft Playwright Test (Bộ kiểm thử tự động toàn diện các phân hệ: Xác thực tài khoản, Quản lý hồ sơ cá nhân, Luồng mua hàng & Thanh toán COD, và Tạo sản phẩm đa biến thể trong Cổng Quản trị).
+* **E2E Automation Testing:** Microsoft Playwright Test (20+ kịch bản tự động toàn diện bao quát 5 phân hệ: Xác thực tài khoản, Quản lý hồ sơ cá nhân, Luồng mua hàng & Thanh toán COD, Tạo sản phẩm đa biến thể Admin, và Quản lý giỏ hàng & Tìm kiếm sản phẩm).
 
 ---
 

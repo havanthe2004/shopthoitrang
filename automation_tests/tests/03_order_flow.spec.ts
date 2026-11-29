@@ -132,4 +132,21 @@ test.describe('Phân hệ Bán hàng: Luồng đặt hàng E2E (Hà Văn Thế)'
     await expect(page.locator('text=Mã đơn hàng:')).toBeVisible();
   });
 
+  test('[ORDER-02] Xem danh sách đơn hàng trong trang Lịch sử đơn hàng', async ({ page }) => {
+    // 1. Đăng nhập tài khoản khách hàng
+    const testUser = generateTestUser();
+    await registerUserViaUI(page, testUser);
+    await loginUserViaUI(page, testUser.email, testUser.password);
+
+    // 2. Truy cập trang Lịch sử đơn hàng
+    await page.goto('/my-order');
+    await page.waitForLoadState('networkidle');
+
+    // 3. Kiểm tra các tab trạng thái đơn hàng hiển thị đầy đủ
+    await expect(page.locator('text=Tất cả').first()).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('text=Chờ xác nhận').first()).toBeVisible();
+    await expect(page.locator('text=Đang giao').first()).toBeVisible();
+    await expect(page.locator('text=Hoàn tất').first()).toBeVisible();
+  });
+
 });

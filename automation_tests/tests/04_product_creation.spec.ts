@@ -12,7 +12,7 @@ test.describe('Phân hệ Quản trị: Luồng Tạo sản phẩm mới (Hà V�
 
   test.beforeEach(async ({ page }) => {
     // Đăng nhập quyền Quản trị viên trước mỗi kịch bản
-    await adminLoginViaUI(page, 'admin', '@Admin123');
+    await adminLoginViaUI(page, 'quantrivien', '@Admin123');
   });
 
   test('[PRODUCT-01] Thực hiện trọn vẹn luồng tạo sản phẩm mới thành công qua 3 bước Stepper', async ({ page }) => {
@@ -35,7 +35,7 @@ test.describe('Phân hệ Quản trị: Luồng Tạo sản phẩm mới (Hà V�
       const selects = Array.from(document.querySelectorAll('select'));
       const cat = selects.find(s => s.textContent?.includes('danh mục'));
       return cat && cat.options.length > 1;
-    }, { timeout: 10000 }).catch(() => {});
+    }, { timeout: 10000 }).catch(() => { });
 
     // Chọn thương hiệu (chọn option đầu tiên có dữ liệu)
     const brandSelect = page.locator('select').filter({ hasText: 'thương hiệu' }).first();
@@ -140,6 +140,51 @@ test.describe('Phân hệ Quản trị: Luồng Tạo sản phẩm mới (Hà V�
 
     // Xác nhận vẫn đang ở Bước 1
     await expect(page.locator('h2', { hasText: 'Bước 1: Thông tin sản phẩm' })).toBeVisible();
+  });
+
+  test('[PRODUCT-03] Báo cảnh báo validate khi chưa chọn danh mục ở Bước 1', async ({ page }) => {
+    await page.goto('/admin/products/add', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('h2', { hasText: 'Bước 1: Thông tin sản phẩm' })).toBeVisible({ timeout: 15000 });
+
+    // Chỉ nhập tên sản phẩm, bỏ trống danh mục
+    await page.locator('input[placeholder="Tên sản phẩm *"]').fill('Áo Test Thiếu Danh Mục');
+    await page.getByRole('button', { name: /TIẾP THEO/i }).click();
+
+    // Kiểm tra thông báo cảnh báo Toast
+    await expect(page.locator('text=Vui lòng chọn danh mục!').first()).toBeVisible({ timeout: 5000 });
+  });
+
+  test('[PRODUCT-04] Báo cảnh báo validate khi màu sắc chưa có ảnh tải lên ở Bước 2', async ({ page }) => {
+    await page.goto('/admin/products/add', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('h2', { hasText: 'Bước 1: Thông tin sản phẩm' })).toBeVisible({ timeout: 15000 });
+
+    // Điền đầy đủ thông tin Bước 1
+    await page.locator('input[placeholder="Tên sản phẩm *"]').fill(`Áo Test Bước 2 ${Date.now()}`);
+
+    // Chọn danh mục, thương hiệu, form dáng
+    const brandSelect = page.locator('select').filter({ hasText: 'thương hiệu' }).first();
+    if ((await brandSelect.locator('option').all()).length > 1) {
+      await brandSelect.selectOption({ index: 1 });
+    }
+    const fitSelect = page.locator('select').filter({ hasText: 'form dáng' }).first();
+    if ((await fitSelect.locator('option').all()).length > 1) {
+      await fitSelect.selectOption({ index: 1 });
+    }
+    const categorySelect = page.locator('select').filter({ hasText: 'danh mục' }).first();
+    if ((await categorySelect.locator('option').all()).length > 1) {
+      await categorySelect.selectOption({ index: 1 });
+    }
+
+    // Sang Bước 2
+    await page.getByRole('button', { name: /TIẾP THEO/i }).click();
+    await expect(page.locator('h2', { hasText: 'Bước 2: Màu sắc & Ảnh' })).toBeVisible({ timeout: 10000 });
+
+    // Điền tên màu nhưng không tải ảnh
+    await page.locator('input[placeholder*="Tên màu"]').first().fill('Đen');
+    await page.getByRole('button', { name: /TIẾP THEO/i }).click();
+
+    // Kiểm tra thông báo cảnh báo yêu cầu tải ít nhất 1 ảnh
+    await expect(page.locator('text=chưa có ảnh. Vui lòng tải lên ít nhất 1 ảnh!').first()).toBeVisible({ timeout: 5000 });
   });
 
 });

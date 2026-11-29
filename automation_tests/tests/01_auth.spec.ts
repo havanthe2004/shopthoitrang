@@ -94,4 +94,22 @@ test.describe('Phân hệ Xác thực: Đăng ký & Đăng nhập (Hà Văn Th�
     await expect(page.getByText('Vui lòng nhập mật khẩu')).toBeVisible();
   });
 
+  test('[AUTH-07] Báo lỗi khi đăng ký với email đã tồn tại trong hệ thống', async ({ page }) => {
+    // 1. Tạo và đăng ký một tài khoản trước
+    const testUser = generateTestUser();
+    await registerUserViaUI(page, testUser);
+
+    // 2. Thử đăng ký lại với chính email vừa tạo
+    await page.goto('/register');
+    await page.locator('input[name="name"]').fill('Hà Văn Thế Clone');
+    await page.locator('input[name="phone"]').fill(`09${Math.floor(10000000 + Math.random() * 90000000)}`);
+    await page.locator('input[name="email"]').fill(testUser.email);
+    await page.locator('input[name="password"]').fill('Password123#');
+    await page.locator('input[name="confirmPassword"]').fill('Password123#');
+    await page.getByRole('button', { name: 'Đăng ký ngay' }).click();
+
+    // 3. Kiểm tra thông báo lỗi trùng email hiển thị
+    await expect(page.locator('p.text-red-600')).toBeVisible({ timeout: 5000 });
+  });
+
 });
