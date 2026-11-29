@@ -8,7 +8,7 @@ import {
 import { toast } from 'react-toastify';
 
 const SystemConfig = () => {
-    const BASE_URL = import.meta.env.VITE_API_KEY;
+    const BASE_URL = import.meta.env.VITE_API_BASE_URL;
     const [activeTab, setActiveTab] = useState<'info' | 'banners' | 'logs'>('info');
     const [logs, setLogs] = useState<any[]>([]);
     const [logPagination, setLogPagination] = useState({ page: 1, totalPages: 1, total: 0 });
@@ -61,7 +61,7 @@ const SystemConfig = () => {
         try {
             await systemConfigService.toggleBanner(id);
             toast.success("Đã thay đổi trạng thái banner");
-            loadData(); 
+            loadData();
         } catch (err) { toast.error("Không thể thay đổi trạng thái"); }
     };
     const handleAddBanner = async (e: React.FormEvent) => {

@@ -1,4 +1,10 @@
 
+# Environment variables
+.env
+.env.*
+!.env.example
+*.local
+
 # Playwright
 node_modules/
 /test-results/

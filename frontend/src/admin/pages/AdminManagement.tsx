@@ -250,7 +250,7 @@ const AdminManagement: React.FC = () => {
     const getAvatarSrc = (avatar?: string) => {
         if (!avatar) return '/avt_default/download.jpg';
         if (avatar.startsWith('http')) return avatar;
-        const BASE_URL = import.meta.env.VITE_API_KEY || '';
+        const BASE_URL = import.meta.env.VITE_API_BASE_URL;
         return `${BASE_URL}/${avatar}`;
     };
 
@@ -412,11 +412,10 @@ const AdminManagement: React.FC = () => {
                         <button
                             type="button"
                             onClick={() => setParams({ ...params, role: '', page: 1 })}
-                            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                                params.role === ''
-                                    ? 'bg-white text-gray-900 shadow-xs'
-                                    : 'text-gray-500 hover:text-gray-800'
-                            }`}
+                            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${params.role === ''
+                                ? 'bg-white text-gray-900 shadow-xs'
+                                : 'text-gray-500 hover:text-gray-800'
+                                }`}
                         >
                             Tất cả quyền
                         </button>
@@ -424,11 +423,10 @@ const AdminManagement: React.FC = () => {
                         <button
                             type="button"
                             onClick={() => setParams({ ...params, role: 'admin', page: 1 })}
-                            className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                                params.role === 'admin'
-                                    ? 'bg-red-600 text-white shadow-xs'
-                                    : 'text-gray-500 hover:text-red-700'
-                            }`}
+                            className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${params.role === 'admin'
+                                ? 'bg-red-600 text-white shadow-xs'
+                                : 'text-gray-500 hover:text-red-700'
+                                }`}
                         >
                             <span className="w-1.5 h-1.5 rounded-full bg-red-400" />
                             <span>Admin</span>
@@ -437,11 +435,10 @@ const AdminManagement: React.FC = () => {
                         <button
                             type="button"
                             onClick={() => setParams({ ...params, role: 'manager', page: 1 })}
-                            className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                                params.role === 'manager'
-                                    ? 'bg-amber-600 text-white shadow-xs'
-                                    : 'text-gray-500 hover:text-amber-700'
-                            }`}
+                            className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${params.role === 'manager'
+                                ? 'bg-amber-600 text-white shadow-xs'
+                                : 'text-gray-500 hover:text-amber-700'
+                                }`}
                         >
                             <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
                             <span>Quản lý</span>
@@ -450,11 +447,10 @@ const AdminManagement: React.FC = () => {
                         <button
                             type="button"
                             onClick={() => setParams({ ...params, role: 'staff', page: 1 })}
-                            className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                                params.role === 'staff'
-                                    ? 'bg-blue-600 text-white shadow-xs'
-                                    : 'text-gray-500 hover:text-blue-700'
-                            }`}
+                            className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${params.role === 'staff'
+                                ? 'bg-blue-600 text-white shadow-xs'
+                                : 'text-gray-500 hover:text-blue-700'
+                                }`}
                         >
                             <span className="w-1.5 h-1.5 rounded-full bg-blue-400" />
                             <span>Nhân viên</span>
@@ -465,11 +461,10 @@ const AdminManagement: React.FC = () => {
                         <button
                             type="button"
                             onClick={() => setParams({ ...params, status: '', page: 1 })}
-                            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                                params.status === ''
-                                    ? 'bg-white text-gray-900 shadow-xs'
-                                    : 'text-gray-500 hover:text-gray-800'
-                            }`}
+                            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${params.status === ''
+                                ? 'bg-white text-gray-900 shadow-xs'
+                                : 'text-gray-500 hover:text-gray-800'
+                                }`}
                         >
                             Trạng thái
                         </button>
@@ -477,11 +472,10 @@ const AdminManagement: React.FC = () => {
                         <button
                             type="button"
                             onClick={() => setParams({ ...params, status: 'active', page: 1 })}
-                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                                params.status === 'active'
-                                    ? 'bg-emerald-600 text-white shadow-xs'
-                                    : 'text-gray-500 hover:text-emerald-700'
-                            }`}
+                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${params.status === 'active'
+                                ? 'bg-emerald-600 text-white shadow-xs'
+                                : 'text-gray-500 hover:text-emerald-700'
+                                }`}
                         >
                             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
                             <span>Hoạt động</span>
@@ -490,11 +484,10 @@ const AdminManagement: React.FC = () => {
                         <button
                             type="button"
                             onClick={() => setParams({ ...params, status: 'hidden', page: 1 })}
-                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                                params.status === 'hidden'
-                                    ? 'bg-rose-600 text-white shadow-xs'
-                                    : 'text-gray-500 hover:text-rose-700'
-                            }`}
+                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${params.status === 'hidden'
+                                ? 'bg-rose-600 text-white shadow-xs'
+                                : 'text-gray-500 hover:text-rose-700'
+                                }`}
                         >
                             <span className="w-1.5 h-1.5 rounded-full bg-rose-400" />
                             <span>Đã khóa</span>
@@ -605,9 +598,8 @@ const AdminManagement: React.FC = () => {
                                                             className="w-full h-full rounded-2xl object-cover border-2 border-white shadow-xs group-hover:scale-105 transition-transform"
                                                         />
                                                         <span
-                                                            className={`absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full border-2 border-white ${
-                                                                admin.isActive ? 'bg-emerald-500' : 'bg-gray-400'
-                                                            }`}
+                                                            className={`absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full border-2 border-white ${admin.isActive ? 'bg-emerald-500' : 'bg-gray-400'
+                                                                }`}
                                                         />
                                                     </div>
 
@@ -690,18 +682,17 @@ const AdminManagement: React.FC = () => {
                                                             isSelf
                                                                 ? 'Không thể tự khóa tài khoản của chính mình'
                                                                 : isTargetAdmin && currentAdmin?.role !== 'admin'
-                                                                ? 'Bạn không đủ quyền thay đổi tài khoản Admin'
-                                                                : admin.isActive
-                                                                ? 'Khóa tài khoản này'
-                                                                : 'Kích hoạt lại tài khoản'
+                                                                    ? 'Bạn không đủ quyền thay đổi tài khoản Admin'
+                                                                    : admin.isActive
+                                                                        ? 'Khóa tài khoản này'
+                                                                        : 'Kích hoạt lại tài khoản'
                                                         }
-                                                        className={`p-2 rounded-xl transition-all ${
-                                                            !canToggle
-                                                                ? 'text-gray-300 bg-gray-50 cursor-not-allowed opacity-50'
-                                                                : admin.isActive
+                                                        className={`p-2 rounded-xl transition-all ${!canToggle
+                                                            ? 'text-gray-300 bg-gray-50 cursor-not-allowed opacity-50'
+                                                            : admin.isActive
                                                                 ? 'text-rose-500 hover:bg-rose-50 hover:text-rose-700 cursor-pointer'
                                                                 : 'text-emerald-600 hover:bg-emerald-50 hover:text-emerald-700 cursor-pointer'
-                                                        }`}
+                                                            }`}
                                                     >
                                                         {admin.isActive ? <Power size={16} /> : <RotateCcw size={16} />}
                                                     </button>
@@ -790,8 +781,8 @@ const AdminManagement: React.FC = () => {
                                                 {formData.role === 'admin'
                                                     ? 'Quản trị viên (Admin)'
                                                     : formData.role === 'manager'
-                                                    ? 'Quản lý (Manager)'
-                                                    : 'Nhân viên (Staff)'}
+                                                        ? 'Quản lý (Manager)'
+                                                        : 'Nhân viên (Staff)'}
                                             </span>
                                         </div>
                                     </div>
@@ -956,21 +947,19 @@ const AdminManagement: React.FC = () => {
                                                         type="button"
                                                         disabled={isSelfEditBlocked}
                                                         onClick={() => setFormData({ ...formData, role: r.key })}
-                                                        className={`p-3 rounded-2xl border text-left transition-all relative ${
-                                                            isSelfEditBlocked
-                                                                ? 'opacity-40 cursor-not-allowed border-gray-200 bg-gray-50'
-                                                                : isSelected
+                                                        className={`p-3 rounded-2xl border text-left transition-all relative ${isSelfEditBlocked
+                                                            ? 'opacity-40 cursor-not-allowed border-gray-200 bg-gray-50'
+                                                            : isSelected
                                                                 ? 'border-red-600 bg-red-50/50 shadow-sm cursor-pointer'
                                                                 : 'border-gray-200 hover:border-gray-300 bg-white hover:bg-gray-50/50 cursor-pointer'
-                                                        }`}
+                                                            }`}
                                                     >
                                                         <div className="flex items-center justify-between mb-1">
                                                             <div
-                                                                className={`w-7 h-7 rounded-xl flex items-center justify-center ${
-                                                                    isSelected
-                                                                        ? 'bg-red-600 text-white'
-                                                                        : 'bg-gray-100 text-gray-500'
-                                                                }`}
+                                                                className={`w-7 h-7 rounded-xl flex items-center justify-center ${isSelected
+                                                                    ? 'bg-red-600 text-white'
+                                                                    : 'bg-gray-100 text-gray-500'
+                                                                    }`}
                                                             >
                                                                 <IconComp size={14} />
                                                             </div>
@@ -979,9 +968,8 @@ const AdminManagement: React.FC = () => {
                                                             )}
                                                         </div>
                                                         <p
-                                                            className={`font-black text-xs uppercase tracking-tight ${
-                                                                isSelected ? 'text-red-700' : 'text-gray-800'
-                                                            }`}
+                                                            className={`font-black text-xs uppercase tracking-tight ${isSelected ? 'text-red-700' : 'text-gray-800'
+                                                                }`}
                                                         >
                                                             {r.title}
                                                         </p>
@@ -1036,11 +1024,10 @@ const AdminManagement: React.FC = () => {
                     <div className="relative w-full max-w-md bg-white rounded-3xl shadow-2xl border border-gray-100 p-6 space-y-5 z-10 animate-in fade-in zoom-in-95 duration-200">
                         <div className="flex items-center gap-4">
                             <div
-                                className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${
-                                    confirmToggle.isActive
-                                        ? 'bg-rose-50 text-rose-600 border border-rose-100'
-                                        : 'bg-emerald-50 text-emerald-600 border border-emerald-100'
-                                }`}
+                                className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${confirmToggle.isActive
+                                    ? 'bg-rose-50 text-rose-600 border border-rose-100'
+                                    : 'bg-emerald-50 text-emerald-600 border border-emerald-100'
+                                    }`}
                             >
                                 {confirmToggle.isActive ? <ShieldAlert size={26} /> : <ShieldCheck size={26} />}
                             </div>
@@ -1058,11 +1045,10 @@ const AdminManagement: React.FC = () => {
                         </div>
 
                         <div
-                            className={`p-4 rounded-2xl text-xs leading-relaxed ${
-                                confirmToggle.isActive
-                                    ? 'bg-rose-50/60 border border-rose-200/60 text-rose-900'
-                                    : 'bg-emerald-50/60 border border-emerald-200/60 text-emerald-900'
-                            }`}
+                            className={`p-4 rounded-2xl text-xs leading-relaxed ${confirmToggle.isActive
+                                ? 'bg-rose-50/60 border border-rose-200/60 text-rose-900'
+                                : 'bg-emerald-50/60 border border-emerald-200/60 text-emerald-900'
+                                }`}
                         >
                             {confirmToggle.isActive ? (
                                 <p>
@@ -1100,19 +1086,18 @@ const AdminManagement: React.FC = () => {
                                 type="button"
                                 disabled={submitting}
                                 onClick={handleConfirmToggle}
-                                className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl text-white text-xs font-bold uppercase tracking-wider shadow-lg hover:scale-[1.02] active:scale-95 disabled:opacity-60 transition-all cursor-pointer ${
-                                    confirmToggle.isActive
-                                        ? 'bg-rose-600 hover:bg-rose-700 shadow-rose-600/30'
-                                        : 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-600/30'
-                                }`}
+                                className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl text-white text-xs font-bold uppercase tracking-wider shadow-lg hover:scale-[1.02] active:scale-95 disabled:opacity-60 transition-all cursor-pointer ${confirmToggle.isActive
+                                    ? 'bg-rose-600 hover:bg-rose-700 shadow-rose-600/30'
+                                    : 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-600/30'
+                                    }`}
                             >
                                 {confirmToggle.isActive ? <Power size={15} /> : <RotateCcw size={15} />}
                                 <span>
                                     {submitting
                                         ? 'Đang xử lý...'
                                         : confirmToggle.isActive
-                                        ? 'Xác nhận khóa'
-                                        : 'Kích hoạt lại'}
+                                            ? 'Xác nhận khóa'
+                                            : 'Kích hoạt lại'}
                                 </span>
                             </button>
                         </div>

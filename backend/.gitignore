@@ -17,10 +17,9 @@ pids
 
 # Environment variables
 .env
-.env.test
-.env.local
-.env.development.local
-.env.production.local
+.env.*
+!.env.example
+*.local
 
 # Build output
 /dist

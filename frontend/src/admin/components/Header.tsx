@@ -138,7 +138,7 @@ const MENU_ROUTES: NavigationItem[] = [
 ];
 
 const Header: React.FC = () => {
-    const BASE_URL = import.meta.env.VITE_API_KEY || '';
+    const BASE_URL = import.meta.env.VITE_API_BASE_URL;
     const location = useLocation();
     const navigate = useNavigate();
     const dispatch = useDispatch();
@@ -432,11 +432,10 @@ const Header: React.FC = () => {
                     <button
                         type="button"
                         onClick={() => setIsProfileOpen(!isProfileOpen)}
-                        className={`flex items-center gap-3 p-1.5 sm:px-2.5 sm:py-1.5 rounded-2xl transition-all border ${
-                            isProfileOpen
-                                ? 'bg-white border-gray-200 shadow-md ring-2 ring-red-500/10'
-                                : 'border-transparent hover:border-gray-200/80 hover:bg-white shadow-none'
-                        }`}
+                        className={`flex items-center gap-3 p-1.5 sm:px-2.5 sm:py-1.5 rounded-2xl transition-all border ${isProfileOpen
+                            ? 'bg-white border-gray-200 shadow-md ring-2 ring-red-500/10'
+                            : 'border-transparent hover:border-gray-200/80 hover:bg-white shadow-none'
+                            }`}
                     >
                         <div className="relative shrink-0">
                             <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-gray-900 text-white flex items-center justify-center text-lg overflow-hidden border-2 border-white shadow-sm ring-1 ring-gray-100">
@@ -475,9 +474,8 @@ const Header: React.FC = () => {
 
                         <ChevronDown
                             size={14}
-                            className={`text-gray-400 transition-transform duration-200 ${
-                                isProfileOpen ? 'rotate-180 text-red-600' : ''
-                            }`}
+                            className={`text-gray-400 transition-transform duration-200 ${isProfileOpen ? 'rotate-180 text-red-600' : ''
+                                }`}
                         />
                     </button>
 

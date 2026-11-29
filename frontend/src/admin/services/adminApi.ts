@@ -5,9 +5,9 @@ declare module 'axios' {
     _retry?: boolean;
   }
 }
-const API_URL = import.meta.env.VITE_API_KEY;
+const API_URL = `${import.meta.env.VITE_API_BASE_URL}/api`;
 const adminApi = axios.create({
-  baseURL: `${API_URL}/api`,
+  baseURL: API_URL,
 });
 
 adminApi.interceptors.request.use((config) => {
@@ -25,7 +25,7 @@ adminApi.interceptors.response.use(
 
     if (
       originalRequest.url === "/admin/auth/login" ||
-      originalRequest.url === "/admin/auth/refresh-token" 
+      originalRequest.url === "/admin/auth/refresh-token"
     ) {
       return Promise.reject(error);
     }

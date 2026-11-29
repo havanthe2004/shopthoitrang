@@ -6,7 +6,7 @@ const PostDetail = () => {
     const { id } = useParams<{ id: string }>();
     const [post, setPost] = useState<any>(null);
     const [loading, setLoading] = useState(true);
-    const BASE_URL = import.meta.env.VITE_API_KEY;
+    const BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
     useEffect(() => {
         const fetchDetail = async () => {

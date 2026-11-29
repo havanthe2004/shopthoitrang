@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 
 const ProductCard = ({ product }: { product: any }) => {
-    const BASE_URL = import.meta.env.VITE_API_KEY;
+    const BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
     const variants = product.variants || [];
 
