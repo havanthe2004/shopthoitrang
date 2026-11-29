@@ -15,7 +15,7 @@ Hệ thống **Website Thương mại Điện tử Ngành Thời trang tích h�
 * **Tích hợp Trợ lý ảo AI (Google Gemini):** Tư vấn sản phẩm, kiểm tra tồn kho trực tiếp theo thời gian thực và hỗ trợ chính sách mua hàng tự động qua kỹ thuật Context Injection.
 * **Tương tác Realtime:** Hỗ trợ phòng chat trực tiếp với nhân viên chăm sóc khách hàng qua giao thức WebSocket (Socket.IO).
 * **Thanh toán trực tuyến bảo mật:** Tích hợp Cổng thanh toán quốc gia VNPay (mã hóa kiểm tra chữ ký số SHA512).
-* **Đảm bảo chất lượng phần mềm:** Xây dựng bộ kiểm thử tự động (End-to-End Automation Testing) với Playwright và kiểm thử API với Postman.
+* **Đảm bảo chất lượng phần mềm:** Xây dựng bộ kiểm thử tự động toàn diện (End-to-End Automation Testing) với Microsoft Playwright Test.
 
 > 📝 **Lưu ý về phạm vi đóng góp cá nhân:**  
 > Đề tài có xuất phát điểm kế thừa từ ý tưởng đề tài môn học của nhóm trước đây. Trong đồ án tốt nghiệp này, sinh viên **Hà Văn Thế** đã **độc lập nghiên cứu, thiết kế lại kiến trúc, chuẩn hóa 24 bảng CSDL, lập trình toàn bộ Backend, tái cấu trúc Frontend và xây dựng bộ kiểm thử tự động**.
@@ -47,8 +47,7 @@ Hệ thống **Website Thương mại Điện tử Ngành Thời trang tích h�
 * **Trí tuệ nhân tạo (AI Engine):** Google Generative AI SDK (`@google/generative-ai` - Gemini Pro/Flash).
 
 ### 🧪 Kiểm thử phần mềm (Testing & QA)
-* **E2E Automation Testing:** Playwright Test (với 30+ kịch bản tự động kiểm thử đăng nhập, đăng ký, hồ sơ, đặt hàng).
-* **API Testing:** Postman Collection & Runner.
+* **E2E Automation Testing:** Microsoft Playwright Test (Bộ kiểm thử tự động toàn diện các phân hệ: Xác thực tài khoản, Quản lý hồ sơ cá nhân, Luồng mua hàng & Thanh toán).
 
 ---
 
