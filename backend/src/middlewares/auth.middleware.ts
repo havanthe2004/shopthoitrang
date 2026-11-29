@@ -20,11 +20,12 @@ export const verifyToken = async (req: Request, res: Response, next: NextFunctio
         }
 
         const decoded = jwt.verify(token, secret) as any;
+        console.log("đây là decoded ");
         console.log(decoded);
         const userRepo = AppDataSource.getRepository(User);
         const user = await userRepo.findOne({
             where: { userId: decoded.id },
-            select: ["userId", "isActive"] 
+            select: ["userId", "isActive"]
         });
 
         if (!user) {
@@ -32,7 +33,6 @@ export const verifyToken = async (req: Request, res: Response, next: NextFunctio
         }
 
         if (!user.isActive) {
-            // Nếu bị khóa, trả về 403 Forbidden
             return res.status(403).json({
                 message: "Tài khoản của bạn đã bị khóa. Vui lòng liên hệ Admin!",
                 isBlocked: true

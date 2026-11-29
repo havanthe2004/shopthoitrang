@@ -14,18 +14,12 @@ export const getIO = (): Server | null => {
     return ioInstance;
 };
 
-/**
- * Phát sự kiện đơn hàng mới tới các client quản trị
- */
 export const notifyNewOrder = (orderData: any) => {
     if (ioInstance) {
         ioInstance.emit("newOrder", orderData);
     }
 };
 
-/**
- * Phát sự kiện trạng thái đơn hàng thay đổi tới các client quản trị
- */
 export const notifyOrderStatusChanged = (orderData: any) => {
     if (ioInstance) {
         ioInstance.emit("orderStatusChanged", orderData);
@@ -38,13 +32,11 @@ export const initializeSocket = (io: Server) => {
     io.on("connection", (socket: Socket) => {
         console.log("Client connected:", socket.id);
 
-        // Join room theo conversationId
         socket.on("joinRoom", (conversationId: string) => {
             socket.join(`room_${conversationId}`);
             console.log(`Socket ${socket.id} joined room_${conversationId}`);
         });
 
-        // Chuyển đổi chế độ chat giữa AI và Nhân viên
         socket.on("switchChatMode", async (data: {
             conversationId: number,
             chatMode: "ai" | "staff"
@@ -62,7 +54,6 @@ export const initializeSocket = (io: Server) => {
                 conversation.chatMode = data.chatMode;
                 await conversationRepo.save(conversation);
 
-                // Tạo tin nhắn hệ thống thông báo đổi chế độ
                 const systemMessage = new Message();
                 systemMessage.conversation = conversation;
                 systemMessage.senderType = "admin";
@@ -78,7 +69,6 @@ export const initializeSocket = (io: Server) => {
                 conversation.updatedAt = new Date();
                 await conversationRepo.save(conversation);
 
-                // Gửi sự kiện cập nhật chế độ và tin nhắn hệ thống tới phòng chat
                 io.to(`room_${data.conversationId}`).emit("newMessage", systemMessage);
                 io.to(`room_${data.conversationId}`).emit("chatModeChanged", {
                     conversationId: data.conversationId,
@@ -90,7 +80,6 @@ export const initializeSocket = (io: Server) => {
             }
         });
 
-        // Xử lý gửi tin nhắn
         socket.on("sendMessage", async (data: {
             conversationId: number,
             senderType: "user" | "admin",
@@ -112,7 +101,6 @@ export const initializeSocket = (io: Server) => {
                 const messageType = data.messageType || "text";
                 const productData = data.productData || null;
 
-                // Tạo tin nhắn mới
                 const newMessage = new Message();
                 newMessage.conversation = conversation;
                 newMessage.senderType = data.senderType;
@@ -123,14 +111,12 @@ export const initializeSocket = (io: Server) => {
 
                 await messageRepo.save(newMessage);
 
-                // Cập nhật số tin nhắn chưa đọc
                 if (data.senderType === "user") {
                     conversation.unreadAdminCount = (conversation.unreadAdminCount || 0) + 1;
                 } else {
                     conversation.unreadUserCount = (conversation.unreadUserCount || 0) + 1;
                 }
 
-                // Cập nhật lastMessage và updatedAt cho Conversation
                 const lastMsgPreview = messageType === "product" && productData
                     ? `[Sản phẩm] ${productData.name}`
                     : data.content;
@@ -139,13 +125,10 @@ export const initializeSocket = (io: Server) => {
                 conversation.updatedAt = new Date();
                 await conversationRepo.save(conversation);
 
-                // Gửi tin nhắn mới tới những người trong phòng (bao gồm cả người gửi để họ xác nhận)
                 io.to(`room_${data.conversationId}`).emit("newMessage", newMessage);
 
-                // Gửi sự kiện cập nhật danh sách chat cho Admin
                 io.emit("updateConversationList");
 
-                // Nếu người gửi là user (khách hàng), bắn sự kiện thông báo tin nhắn mới cho Admin
                 if (data.senderType === "user") {
                     const senderName = conversation.user?.name || conversation.user?.email || "Khách hàng";
                     const currentMode = conversation.chatMode || "ai";
@@ -160,20 +143,18 @@ export const initializeSocket = (io: Server) => {
                         chatMode: currentMode
                     });
 
-                    // CHỈ GỌI AI KHI ĐANG Ở CHẾ ĐỘ 'ai' (Mặc định nếu chưa chọn là 'ai')
                     if (currentMode === "ai") {
                         let promptText = data.content;
                         if (messageType === "product" && productData) {
                             promptText = `Khách hàng vừa chia sẻ sản phẩm: "${productData.name}" (Giá: ${Number(productData.price).toLocaleString('vi-VN')} VNĐ). Hãy chào khách và hỏi xem khách cần tư vấn gì về kích cỡ, chất liệu hay sản phẩm này.`;
                         }
 
-                        // Gọi AI để trả lời tự động cho khách
                         const aiResponseText = await AiChatService.generateResponse(conversation.id, promptText);
 
                         const aiMessage = new Message();
                         aiMessage.conversation = conversation;
-                        aiMessage.senderType = "admin"; // Giả lập admin / bot trả lời
-                        aiMessage.senderId = 0; // 0 cho AI (system)
+                        aiMessage.senderType = "admin"; 
+                        aiMessage.senderId = 0; 
                         aiMessage.messageType = "text";
                         aiMessage.content = aiResponseText;
 
@@ -194,7 +175,6 @@ export const initializeSocket = (io: Server) => {
             }
         });
 
-        // Đánh dấu đã đọc tin nhắn
         socket.on("markAsRead", async (data: {
             conversationId: number,
             readerType: "user" | "admin"

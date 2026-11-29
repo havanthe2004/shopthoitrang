@@ -13,16 +13,14 @@ export class AiChatService {
                 return "Xin lỗi, hiện tại tính năng AI chưa được cấu hình API Key. Vui lòng liên hệ quản trị viên.";
             }
 
-            // Lấy lịch sử tin nhắn để cung cấp ngữ cảnh cho AI (tùy chọn)
             const messageRepo = AppDataSource.getRepository(Message);
             const historyMessages = await messageRepo.find({
                 where: { conversation: { id: conversationId } },
-                order: { createdAt: "ASC" },
-                take: 10 // Lấy 10 tin nhắn gần nhất làm ngữ cảnh
+                order: { createdAt: "DESC" },
+                take: 10
             });
+            historyMessages.reverse();
 
-            // --- 1. DỮ LIỆU ĐẦU VÀO (KNOWLEDGE BASE) ĐỘNG TỪ DATABASE ---
-            // Lấy danh sách sản phẩm đang bán (tối đa 20 sản phẩm để không làm tràn context của AI)
             const productRepo = AppDataSource.getRepository(Product);
             const products = await productRepo.find({
                 where: { isActive: true },
@@ -32,8 +30,14 @@ export class AiChatService {
 
             let productInfo = "Danh sách sản phẩm cửa hàng đang có:\n";
             products.forEach((p: any) => {
-                productInfo += `- ${p.name} (Danh mục: ${p.category?.name || 'Khác'}):\n`;
-                // Liệt kê các biến thể (màu, size, giá, tồn kho)
+                const specs = [
+                    p.brand ? `Thương hiệu: ${p.brand}` : '',
+                    p.material ? `Chất liệu: ${p.material}` : '',
+                    p.fit ? `Form: ${p.fit}` : ''
+                ].filter(Boolean).join(', ');
+                const specText = specs ? ` [${specs}]` : '';
+
+                productInfo += `- ${p.name}${specText} (Danh mục: ${p.category?.name || 'Khác'}):\n`;
                 if (p.variants && p.variants.length > 0) {
                     p.variants.forEach((v: any) => {
                         productInfo += `  + Màu ${v.color?.color || 'Mặc định'}, Size ${v.size}: Giá ${v.price} VNĐ (Tồn kho: ${v.stock > 0 ? v.stock : 'Hết hàng'})\n`;
@@ -46,13 +50,21 @@ export class AiChatService {
             const shopKnowledge = `
             Thông tin cửa hàng:
             - Tên: Shop Thời Trang (Fashion Shop)
-            - Chính sách: Đổi trả miễn phí trong 7 ngày nếu lỗi. Phí ship toàn quốc 30k, freeship đơn trên 500k.
+            - Chính sách: Đổi trả miễn phí trong 7 ngày nếu lỗi do nhà sản xuất. Miễn phí vận chuyển toàn quốc.
+            - Phương thức thanh toán hỗ trợ: Thanh toán khi nhận hàng (COD) hoặc Thanh toán trực tuyến an toàn qua Cổng VNPay (quét mã VNPAY-QR, thẻ ATM nội địa, thẻ quốc tế).
+
+            Quy trình hướng dẫn đặt hàng trên website:
+            - Bước 1: Đăng nhập hoặc Đăng ký tài khoản (nếu là khách hàng mới).
+            - Bước 2: Tìm và chọn sản phẩm ưng ý, chọn Màu sắc và Kích cỡ (Size) phù hợp, sau đó bấm "Thêm vào giỏ hàng".
+            - Bước 3: Nhấp vào biểu tượng Giỏ hàng ở góc phải thanh menu, kiểm tra lại số lượng/mẫu mã và bấm "Tiến hành thanh toán".
+            - Bước 4: Nhập hoặc chọn Địa chỉ nhận hàng (Họ tên người nhận, Số điện thoại, Địa chỉ chi tiết).
+            - Bước 5: Chọn Phương thức thanh toán mong muốn (COD - tiền mặt khi nhận hàng, hoặc VNPAY - quét mã QR/thẻ ngân hàng) và bấm "Đặt hàng".
+            - Bước 6: Sau khi đặt hàng thành công, khách hàng có thể theo dõi tiến độ xử lý và hành trình đơn hàng tại mục "Đơn hàng của tôi".
             
             ${productInfo}
             `;
 
-            // Chuyển đổi lịch sử thành định dạng phù hợp
-            let context = `Bạn là nhân viên hỗ trợ khách hàng của một cửa hàng thời trang. Khách hàng chỉ được phép hỏi, còn bạn dựa vào dữ liệu hệ thống (sản phẩm, giá, tồn kho) để trả lời. Hãy trả lời tự nhiên, ngắn gọn, thân thiện và hữu ích bằng tiếng Việt.\nDựa vào thông tin cửa hàng và sản phẩm sau để tư vấn:\n${shopKnowledge}\n\n`;
+            let context = `Bạn là nhân viên hỗ trợ khách hàng của một cửa hàng thời trang. Hãy trả lời tự nhiên, ngắn gọn, thân thiện và hữu ích bằng tiếng Việt.\nNhiệm vụ của bạn:\n1. Dựa vào danh sách sản phẩm để tư vấn kiểu dáng, màu sắc, size, giá và tình trạng tồn kho.\n2. Khi khách hàng hỏi về cách thức, các bước hoặc quy trình mua hàng/đặt hàng/thanh toán, hãy hướng dẫn rõ ràng, chi tiết theo quy trình đặt hàng của shop.\n3. Dựa vào thông tin cửa hàng, chính sách và sản phẩm sau để tư vấn:\n${shopKnowledge}\n\n`;
             context += "Lịch sử trò chuyện:\n";
             historyMessages.forEach(msg => {
                 const sender = msg.senderType === 'user' ? 'Khách hàng' : 'Cửa hàng';
@@ -60,8 +72,8 @@ export class AiChatService {
             });
             context += `Khách hàng: ${userMessage}\nCửa hàng:`;
 
-            // Gọi API Gemini
-            const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
+            // const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+            const model = genAI.getGenerativeModel({ model: "gemini-3.1-flash-lite" });
             const result = await model.generateContent(context);
             const response = await result.response;
             const text = response.text();

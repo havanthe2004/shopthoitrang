@@ -1,4 +1,3 @@
-// DTO cho việc tạo mới (Không cần ID vì mọi thứ đều là mới)
 export interface CreateProductDTO {
   name: string;
   slug: string;
@@ -14,12 +13,10 @@ export interface CreateProductDTO {
     }[];
     images: {
       url: string;
-      isThumbnail: boolean;
     }[];
   }[];
 }
 
-// DTO cho việc cập nhật sâu (Bắt buộc có các ID để định danh)
 export interface AdminUpdateProductDTO {
   name: string;
   slug: string;
@@ -27,7 +24,7 @@ export interface AdminUpdateProductDTO {
   categoryId: number;
   isActive: boolean;
   colors: {
-    productColorId?: number; // Có ID: Sửa/Giữ lại, Không có: Thêm mới
+    productColorId?: number; 
     colorName: string;
     hexCode?: string;
     variants: {
@@ -39,16 +36,14 @@ export interface AdminUpdateProductDTO {
     images: {
       productImageId?: number;
       url: string;
-      isThumbnail: boolean;
     }[];
   }[];
 }
 
-// DTO cho query lọc và phân trang
 export interface ProductQueryDTO {
   page?: string;
   limit?: string;
   search?: string;
   categoryId?: string;
-  isActive?: string; // Thêm lọc trạng thái ẩn/hiện cho Admin
+  isActive?: string; 
 }

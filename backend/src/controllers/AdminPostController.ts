@@ -15,30 +15,24 @@ export class PostController {
     }
 
 
-    // Lấy danh sách bài viết (Admin)
 static async getAllPosts(req: Request, res: Response) {
         try {
-            // 1. Lấy các tham số từ Query String
             const page = parseInt(req.query.page as string) || 1;
             const limit = parseInt(req.query.limit as string) || 8;
             const search = (req.query.search as string) || "";
 
-            // 2. Tính toán vị trí bắt đầu bỏ qua (Offset)
             const skip = (page - 1) * limit;
 
-            // 3. Truy vấn dữ liệu có lọc và phân trang
-            // findAndCount trả về [danh_sách_items, tổng_số_lượng]
             const [items, total] = await PostController.postRepo.findAndCount({
                 where: search ? [
-                    { title: Like(`%${search}%`) }, // Tìm kiếm trong tiêu đề
-                    { content: Like(`%${search}%`) } // Hoặc tìm trong nội dung
+                    { title: Like(`%${search}%`) }, 
+                    { content: Like(`%${search}%`) } 
                 ] : {},
                 order: { createdAt: "DESC" },
                 skip: skip,
                 take: limit,
             });
 
-            // 4. Trả về cấu trúc dữ liệu chuẩn mà FE đang mong đợi
             return res.json({
                 items,
                 meta: {
@@ -55,7 +49,6 @@ static async getAllPosts(req: Request, res: Response) {
         }
     }
 
-    // Thêm bài viết mới
     static async createPost(req: Request, res: Response) {
         try {
             const { title, content } = req.body;
@@ -72,7 +65,6 @@ static async getAllPosts(req: Request, res: Response) {
         }
     }
 
-    // Cập nhật bài viết
     static async updatePost(req: Request, res: Response) {
         try {
             const { id } = req.params;
@@ -99,7 +91,6 @@ static async getAllPosts(req: Request, res: Response) {
         }
     }
 
-    // Xóa bài viết
     static async deletePost(req: Request, res: Response) {
         try {
             const { id } = req.params;

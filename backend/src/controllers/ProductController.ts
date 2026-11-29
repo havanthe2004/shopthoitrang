@@ -13,7 +13,11 @@ export class ProductController {
                 sort,
                 minPrice,
                 maxPrice,
-                keyword
+                keyword,
+                brand,
+                fit,
+                material,
+                gender
             } = req.query;
             const page = Number(req.query.page) || 1;
             const limit = Number(req.query.limit) || 10;
@@ -24,17 +28,21 @@ export class ProductController {
 
             const query = productRepo.createQueryBuilder("product")
                 .leftJoinAndSelect("product.category", "category")
+                .leftJoinAndSelect("product.brand", "brand")
+                .leftJoinAndSelect("product.fit", "fit")
                 .leftJoinAndSelect("product.variants", "variant")
                 .leftJoinAndSelect("variant.color", "variantColor")
                 .leftJoinAndSelect("product.colors", "color")
                 .leftJoinAndSelect("color.images", "image")
                 .where("product.isActive = :isActive", { isActive: true })
-                .andWhere("variant.isActive = :variantActive", { variantActive: true });;
+                .andWhere("variant.isActive = :variantActive", { variantActive: true });
             if (keyword) {
                 query.andWhere(
                     `(LOWER(product.name) LIKE LOWER(:keyword)
                     OR LOWER(product.description) LIKE LOWER(:keyword)
-                    OR LOWER(color.color) LIKE LOWER(:keyword))`,
+                    OR LOWER(color.color) LIKE LOWER(:keyword)
+                    OR LOWER(brand.name) LIKE LOWER(:keyword)
+                    OR LOWER(fit.name) LIKE LOWER(:keyword))`,
                     { keyword: `%${keyword}%` }
                 );
             }
@@ -62,6 +70,24 @@ export class ProductController {
 
             if (maxPrice) {
                 query.andWhere("variant.price <= :max", { max: Number(maxPrice) });
+            }
+
+            if (brand) {
+                const brands = (brand as string).split(',').map(b => b.trim());
+                query.andWhere("(brand.brandId IN (:...brands) OR brand.slug IN (:...brands) OR brand.name IN (:...brands))", { brands });
+            }
+
+            if (fit) {
+                const fits = (fit as string).split(',').map(f => f.trim());
+                query.andWhere("(fit.fitId IN (:...fits) OR fit.slug IN (:...fits) OR fit.name IN (:...fits))", { fits });
+            }
+
+            if (material) {
+                query.andWhere("product.material LIKE :material", { material: `%${material}%` });
+            }
+
+            if (gender) {
+                query.andWhere("product.gender = :gender", { gender });
             }
 
 
@@ -112,6 +138,8 @@ export class ProductController {
                 .createQueryBuilder("product")
                 .leftJoinAndSelect("product.category", "category")
                 .leftJoinAndSelect("category.parent", "parentCategory")
+                .leftJoinAndSelect("product.brand", "brand")
+                .leftJoinAndSelect("product.fit", "fit")
                 .leftJoinAndSelect("product.variants", "variant")
                 .leftJoinAndSelect("variant.color", "variantColor")
                 .leftJoinAndSelect("product.colors", "color")
@@ -143,6 +171,8 @@ export class ProductController {
             const query = productRepo.createQueryBuilder("product")
                 .leftJoinAndSelect("product.category", "category")
                 .leftJoinAndSelect("category.parent", "parentCategory")
+                .leftJoinAndSelect("product.brand", "brand")
+                .leftJoinAndSelect("product.fit", "fit")
                 .leftJoinAndSelect("product.variants", "variant")
                 .leftJoinAndSelect("product.colors", "color")
                 .leftJoinAndSelect("color.images", "image")
@@ -155,7 +185,9 @@ export class ProductController {
                 query.andWhere(
                     `(LOWER(product.name) LIKE LOWER(:keyword) 
                     OR LOWER(product.description) LIKE LOWER(:keyword) 
-                    OR LOWER(color.color) LIKE LOWER(:keyword))`,
+                    OR LOWER(color.color) LIKE LOWER(:keyword)
+                    OR LOWER(brand.name) LIKE LOWER(:keyword)
+                    OR LOWER(fit.name) LIKE LOWER(:keyword))`,
                     { keyword: `%${keyword}%` }
                 );
             }

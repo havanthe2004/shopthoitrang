@@ -15,7 +15,7 @@ export class Order {
 
     @Column({
         type: "enum",
-        enum: ["pending", "approved", "shipping", "completed", "cancelled", "returned"],
+        enum: ["pending", "approved", "shipping", "completed", "cancelled", "returned", "delivery_failed"],
         default: "pending"
     })
     status!: string;
@@ -37,17 +37,20 @@ export class Order {
         enum: ["COD", "VNPAY", "MOMO", "BANK_TRANSFER"],
         default: "COD"
     })
-    paymentMethod!: string; // Phương thức thanh toán
+    paymentMethod!: string; 
 
     @Column({
         type: "enum",
         enum: ["pending", "paid", "refunded", "failed"],
         default: "pending"
     })
-    paymentStatus!: string; // Trạng thái thanh toán
+    paymentStatus!: string; 
 
     @Column({ type: "text", nullable: true })
     note!: string;
+
+    @Column({ type: "text", nullable: true })
+    cancelReason!: string | null;
 
     @OneToMany(() => OrderItem, i => i.order)
     items!: OrderItem[];

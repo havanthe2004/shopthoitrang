@@ -2,7 +2,7 @@ import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, ManyToOne, Jo
 import { Conversation } from "./Conversation";
 
 @Entity("messages")
-@Index(["conversation", "createdAt"]) // Composite index for efficient pagination
+@Index(["conversation", "createdAt"]) 
 export class Message {
     @PrimaryGeneratedColumn()
     id!: number;

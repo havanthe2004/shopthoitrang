@@ -46,12 +46,6 @@ export const getVnpayResponseMessage = (code: string): string => {
 
 export class OrderController {
 
-    /**
-     * Tạo đơn hàng mới
-     * - Với COD: Tạo đơn hàng ngay, trừ kho và xóa sản phẩm khỏi giỏ hàng.
-     * - Với VNPAY: CHƯA TẠO đơn hàng trong bảng orders, chỉ tạo phiên giao dịch tạm (PaymentTransaction).
-     *   Đơn hàng chỉ được tạo khi khách hàng đã thanh toán thành công qua VNPAY.
-     */
     static createOrder = async (req: Request, res: Response) => {
         try {
             const userId = (req as any).user?.userId || (req as any).user?.id;
@@ -74,9 +68,6 @@ export class OrderController {
                 return res.status(400).json({ message: "Vui lòng nhập đầy đủ thông tin nhận hàng" });
             }
 
-            // ==========================================
-            // 1. THANH TOÁN KHI NHẬN HÀNG (COD)
-            // ==========================================
             if (paymentMethod === "COD") {
                 const queryRunner = AppDataSource.createQueryRunner();
                 await queryRunner.connect();
@@ -89,6 +80,8 @@ export class OrderController {
                         .innerJoin("cart.user", "user")
                         .leftJoinAndSelect("item.variant", "variant")
                         .leftJoinAndSelect("variant.product", "product")
+                        .leftJoinAndSelect("variant.color", "color")
+                        .leftJoinAndSelect("color.images", "images")
                         .setLock("pessimistic_write")
                         .where("user.userId = :userId", { userId })
                         .andWhere("variant.productVariantId IN (:...ids)", { ids: selectedIds })
@@ -98,9 +91,25 @@ export class OrderController {
                         throw new Error("Không tìm thấy sản phẩm trong giỏ hàng");
                     }
 
+                    const calculatedTotalPrice = cartItems.reduce((sum, item) => {
+                        return sum + (Number(item.variant.price) * item.quantity);
+                    }, 0);
+
                     for (const item of cartItems) {
-                        if (item.variant.stock < item.quantity) {
-                            throw new Error(`Sản phẩm "${item.variant.product.name}" không đủ số lượng trong kho`);
+                        const variant = item.variant;
+                        const product = variant?.product;
+                        const color = variant?.color;
+
+                        if (!product || !product.isActive) {
+                            throw new Error(`Sản phẩm "${product?.name || 'này'}" hiện đã bị ẩn hoặc ngừng kinh doanh. Vui lòng bỏ chọn khỏi giỏ hàng.`);
+                        }
+
+                        if (!variant || !variant.isActive || (color && !color.isActive)) {
+                            throw new Error(`Phiên bản sản phẩm "${product.name}" hiện không khả dụng hoặc đã bị ẩn. Vui lòng bỏ chọn khỏi giỏ hàng.`);
+                        }
+
+                        if (variant.stock < item.quantity) {
+                            throw new Error(`Sản phẩm "${product.name}" không đủ số lượng trong kho`);
                         }
                     }
 
@@ -109,7 +118,7 @@ export class OrderController {
                         receiverName,
                         phone,
                         address,
-                        totalPrice,
+                        totalPrice: calculatedTotalPrice,
                         paymentMethod: "COD",
                         note: note || "",
                         status: "pending",
@@ -130,7 +139,11 @@ export class OrderController {
                             order: savedOrder,
                             variant: item.variant,
                             quantity: item.quantity,
-                            price: item.variant.price
+                            price: item.variant.price,
+                            productName: item.variant?.product?.name || "Sản phẩm thời trang",
+                            colorName: item.variant?.color?.color || "Mặc định",
+                            size: item.variant?.size || "",
+                            image: item.variant?.color?.images?.[0]?.url || ""
                         });
                         await queryRunner.manager.save(orderItem);
                     }
@@ -142,7 +155,6 @@ export class OrderController {
 
                     await queryRunner.commitTransaction();
 
-                    // Bắn socket thông báo đơn hàng mới cho quản trị viên
                     notifyNewOrder({
                         orderId: savedOrder.orderId,
                         receiverName: savedOrder.receiverName,
@@ -165,11 +177,7 @@ export class OrderController {
                 }
             }
 
-            // ==========================================
-            // 2. THANH TOÁN VNPAY ONLINE
-            // ==========================================
             if (paymentMethod === "VNPAY") {
-                // Kiểm tra giỏ hàng và số lượng tồn kho trước khi tạo link
                 const cartItemRepo = AppDataSource.getRepository(CartItem);
                 const cartItems = await cartItemRepo
                     .createQueryBuilder("item")
@@ -177,6 +185,7 @@ export class OrderController {
                     .innerJoin("cart.user", "user")
                     .leftJoinAndSelect("item.variant", "variant")
                     .leftJoinAndSelect("variant.product", "product")
+                    .leftJoinAndSelect("variant.color", "color")
                     .where("user.userId = :userId", { userId })
                     .andWhere("variant.productVariantId IN (:...ids)", { ids: selectedIds })
                     .getMany();
@@ -186,37 +195,53 @@ export class OrderController {
                 }
 
                 for (const item of cartItems) {
-                    if (item.variant.stock < item.quantity) {
+                    const variant = item.variant;
+                    const product = variant?.product;
+                    const color = variant?.color;
+
+                    if (!product || !product.isActive) {
                         return res.status(400).json({
-                            message: `Sản phẩm "${item.variant.product.name}" không đủ số lượng trong kho`
+                            message: `Sản phẩm "${product?.name || 'này'}" hiện đã bị ẩn hoặc ngừng kinh doanh. Vui lòng bỏ chọn khỏi giỏ hàng.`
+                        });
+                    }
+
+                    if (!variant || !variant.isActive || (color && !color.isActive)) {
+                        return res.status(400).json({
+                            message: `Phiên bản sản phẩm "${product.name}" hiện không khả dụng hoặc đã bị ẩn. Vui lòng bỏ chọn khỏi giỏ hàng.`
+                        });
+                    }
+
+                    if (variant.stock < item.quantity) {
+                        return res.status(400).json({
+                            message: `Sản phẩm "${product.name}" không đủ số lượng trong kho`
                         });
                     }
                 }
 
-                // TẠO GIAO DỊCH TẠM (PaymentTransaction)
-                // Tuyệt đối CHƯA tạo bản ghi nào trong bảng orders!
+                const calculatedTotalPrice = cartItems.reduce((sum, item) => {
+                    return sum + (Number(item.variant.price) * item.quantity);
+                }, 0);
+
                 const txnRef = `${Date.now()}${userId}${Math.floor(1000 + Math.random() * 9000)}`;
 
                 const transactionRepo = AppDataSource.getRepository(PaymentTransaction);
                 const transaction = transactionRepo.create({
                     txnRef,
                     userId,
-                    amount: totalPrice,
+                    amount: calculatedTotalPrice,
                     status: "pending",
                     orderPayload: {
                         selectedIds,
-                        receiverName,
+                         receiverName,
                         phone,
                         address,
-                        totalPrice,
+                        totalPrice: calculatedTotalPrice,
                         note: note || ""
                     }
                 });
 
                 await transactionRepo.save(transaction);
 
-                // Tạo URL thanh toán VNPAY
-                const date = new Date();
                 const rawIp = req.headers["x-forwarded-for"] || req.socket.remoteAddress || req.ip || "127.0.0.1";
                 let clientIp = typeof rawIp === "string" ? rawIp.split(",")[0].trim() : "127.0.0.1";
                 if (clientIp === "::1" || clientIp === "::ffff:127.0.0.1" || clientIp.includes(":")) {
@@ -227,7 +252,7 @@ export class OrderController {
                 tomorrow.setDate(tomorrow.getDate() + 1);
 
                 const paymentUrl = vnpay.buildPaymentUrl({
-                    vnp_Amount: Number(totalPrice),
+                    vnp_Amount: calculatedTotalPrice,
                     vnp_IpAddr: clientIp,
                     vnp_TxnRef: txnRef,
                     vnp_OrderInfo: `Thanh toan don hang ${txnRef}`,
@@ -238,7 +263,6 @@ export class OrderController {
                     vnp_ExpireDate: dateFormat(tomorrow),
                 });
 
-                // ========== DEBUG LOG ==========
                 console.log("\n===== [VNPAY DEBUG] =====\n");
                 console.log("[1] TmnCode   :", vnpayConfig.vnp_TmnCode);
                 console.log("[2] ReturnUrl :", vnpayConfig.vnp_ReturnUrl);
@@ -247,7 +271,6 @@ export class OrderController {
                 console.log("[5] Amount    :", totalPrice);
                 console.log("[6] paymentUrl:", paymentUrl);
                 console.log("========================\n");
-                // ================================
 
                 return res.json({
                     url: paymentUrl
@@ -262,14 +285,10 @@ export class OrderController {
         }
     };
 
-    /**
-     * Hàm nội bộ xử lý tạo đơn hàng khi VNPAY xác nhận thanh toán thành công
-     */
     private static async handleSuccessfulVnpayOrder(
         transaction: PaymentTransaction,
         responseCode: string
     ): Promise<Order> {
-        // Đã tạo đơn trước đó (idempotency), trả về đơn hiện tại
         if (transaction.status === "success" && transaction.orderId) {
             const orderRepo = AppDataSource.getRepository(Order);
             const existingOrder = await orderRepo.findOne({
@@ -284,16 +303,17 @@ export class OrderController {
         await queryRunner.startTransaction();
 
         try {
-            const { selectedIds, receiverName, phone, address, totalPrice, note } = transaction.orderPayload;
+            const { selectedIds, receiverName, phone, address, note } = transaction.orderPayload;
             const userId = transaction.userId;
 
-            // 1. Khóa và lấy các sản phẩm trong giỏ hàng
             const cartItems = await queryRunner.manager
                 .createQueryBuilder(CartItem, "item")
                 .innerJoin("item.cart", "cart")
                 .innerJoin("cart.user", "user")
                 .leftJoinAndSelect("item.variant", "variant")
                 .leftJoinAndSelect("variant.product", "product")
+                .leftJoinAndSelect("variant.color", "color")
+                .leftJoinAndSelect("color.images", "images")
                 .setLock("pessimistic_write")
                 .where("user.userId = :userId", { userId })
                 .andWhere("variant.productVariantId IN (:...ids)", { ids: selectedIds })
@@ -303,19 +323,34 @@ export class OrderController {
                 throw new Error("Không tìm thấy sản phẩm trong giỏ hàng");
             }
 
+            const calculatedTotalPrice = cartItems.reduce((sum, item) => {
+                return sum + (Number(item.variant.price) * item.quantity);
+            }, 0);
+
             for (const item of cartItems) {
-                if (item.variant.stock < item.quantity) {
-                    throw new Error(`Sản phẩm "${item.variant.product.name}" không đủ số lượng trong kho`);
+                const variant = item.variant;
+                const product = variant?.product;
+                const color = variant?.color;
+
+                if (!product || !product.isActive) {
+                    throw new Error(`Sản phẩm "${product?.name || 'này'}" hiện đã bị ẩn hoặc ngừng kinh doanh.`);
+                }
+
+                if (!variant || !variant.isActive || (color && !color.isActive)) {
+                    throw new Error(`Phiên bản sản phẩm "${product.name}" hiện không khả dụng hoặc đã bị ẩn.`);
+                }
+
+                if (variant.stock < item.quantity) {
+                    throw new Error(`Sản phẩm "${product.name}" không đủ số lượng trong kho`);
                 }
             }
 
-            // 2. TẠO ĐƠN HÀNG CHÍNH THỨC TRONG DATABASE (KHI ĐÃ THANH TOÁN THÀNH CÔNG)
             const order = queryRunner.manager.create(Order, {
                 user: { userId },
                 receiverName,
                 phone,
                 address,
-                totalPrice,
+                totalPrice: calculatedTotalPrice,
                 paymentMethod: "VNPAY",
                 paymentStatus: "paid",
                 status: "pending",
@@ -324,7 +359,6 @@ export class OrderController {
 
             const savedOrder = await queryRunner.manager.save(order);
 
-            // 3. Trừ kho, tăng số lượng đã bán và tạo OrderItem
             for (const item of cartItems) {
                 item.variant.stock -= item.quantity;
                 await queryRunner.manager.save(item.variant);
@@ -337,18 +371,20 @@ export class OrderController {
                     order: savedOrder,
                     variant: item.variant,
                     quantity: item.quantity,
-                    price: item.variant.price
+                    price: item.variant.price,
+                    productName: item.variant?.product?.name || "Sản phẩm thời trang",
+                    colorName: item.variant?.color?.color || "Mặc định",
+                    size: item.variant?.size || "",
+                    image: item.variant?.color?.images?.[0]?.url || ""
                 });
                 await queryRunner.manager.save(orderItem);
             }
 
-            // 4. Xóa chỉ những mặt hàng đã thanh toán khỏi giỏ hàng
             await queryRunner.manager.delete(
                 CartItem,
                 cartItems.map(i => i.cartItemId)
             );
 
-            // 5. Cập nhật transaction
             transaction.status = "success";
             transaction.orderId = savedOrder.orderId;
             transaction.responseCode = responseCode;
@@ -356,7 +392,6 @@ export class OrderController {
 
             await queryRunner.commitTransaction();
 
-            // 6. Gửi socket thông báo đơn hàng mới cho Admin
             notifyNewOrder({
                 orderId: savedOrder.orderId,
                 receiverName: savedOrder.receiverName,
@@ -377,9 +412,6 @@ export class OrderController {
         }
     }
 
-    /**
-     * VNPAY IPN (Server-to-Server Webhook)
-     */
     static vnpayIpn = async (req: any, res: Response) => {
         try {
             const verify = vnpay.verifyIpnCall(req.query);
@@ -404,12 +436,10 @@ export class OrderController {
                 return res.json({ RspCode: "04", Message: "Invalid amount" });
             }
 
-            // Đã xử lý thành công trước đó
             if (transaction.status === "success") {
                 return res.json({ RspCode: "02", Message: "Order already confirmed" });
             }
 
-            // NẾU THANH TOÁN THẤT BẠI: Đánh dấu transaction là failed, TUYỆT ĐỐI KHÔNG TẠO ĐƠN HÀNG!
             if (responseCode !== "00") {
                 transaction.status = "failed";
                 transaction.responseCode = responseCode;
@@ -417,7 +447,6 @@ export class OrderController {
                 return res.json({ RspCode: "00", Message: "Confirm Success" });
             }
 
-            // NẾU THANH TOÁN THÀNH CÔNG: Tạo đơn hàng chính thức
             await OrderController.handleSuccessfulVnpayOrder(transaction, responseCode);
             return res.json({ RspCode: "00", Message: "Confirm Success" });
 
@@ -427,21 +456,16 @@ export class OrderController {
         }
     };
 
-    /**
-     * VNPAY Return (Trình duyệt người dùng được redirect về sau khi thanh toán)
-     */
     static vnpayReturn = async (req: any, res: Response) => {
         try {
             const clientUrl = process.env.CLIENT_URL || "http://localhost:5173";
 
-            // Nếu người dùng vô tình truy cập trực tiếp URL vnpay-return mà không có tham số
             if (!req.query || Object.keys(req.query).length === 0) {
                 return res.redirect(`${clientUrl}/cart`);
             }
 
             const verify = vnpay.verifyReturnUrl(req.query);
 
-            // ========== DEBUG LOG ==========
             console.log("\n===== [VNPAY RETURN VERIFY] =====\n");
             console.log("[1] isVerified :", verify.isVerified);
             console.log("[2] isSuccess  :", verify.isSuccess);
@@ -449,7 +473,6 @@ export class OrderController {
             console.log("[4] txnRef     :", verify.vnp_TxnRef);
             console.log("[5] respCode   :", verify.vnp_ResponseCode);
             console.log("=================================\n");
-            // ================================
 
             if (!verify.isVerified) {
                 console.error("VNPAY Return: Chữ ký bảo mật không khớp!", verify);
@@ -466,10 +489,6 @@ export class OrderController {
                 return res.redirect(`${clientUrl}/order-success?status=failed&message=${encodeURIComponent("Không tìm thấy thông tin giao dịch thanh toán!")}`);
             }
 
-            // ==========================================
-            // 👉 NẾU THANH TOÁN THẤT BẠI HOẶC BỊ HỦY:
-            // TUYỆT ĐỐI KHÔNG TẠO ĐƠN HÀNG TRONG DATABASE!
-            // ==========================================
             if (responseCode !== "00") {
                 transaction.status = "failed";
                 transaction.responseCode = responseCode;
@@ -481,10 +500,6 @@ export class OrderController {
                 );
             }
 
-            // ==========================================
-            // 👉 NẾU THANH TOÁN THÀNH CÔNG (code === "00"):
-            // TIẾN HÀNH TẠO ĐƠN HÀNG CHÍNH THỨC
-            // ==========================================
             const order = await OrderController.handleSuccessfulVnpayOrder(transaction, responseCode);
 
             return res.redirect(`${clientUrl}/order-success?status=success&orderId=${order.orderId}`);
@@ -498,9 +513,6 @@ export class OrderController {
         }
     };
 
-    /**
-     * Lấy danh sách đơn hàng của người dùng hiện tại
-     */
     static async getMyOrders(req: any, res: Response) {
         try {
             const userId = req.user?.userId || req.user?.id;
@@ -541,9 +553,6 @@ export class OrderController {
         }
     }
 
-    /**
-     * Hủy đơn hàng (dành cho đơn hàng COD đang chờ duyệt)
-     */
     static async cancelOrder(req: any, res: Response) {
         const queryRunner = AppDataSource.createQueryRunner();
         await queryRunner.connect();
@@ -568,13 +577,15 @@ export class OrderController {
 
             for (const item of order.items) {
                 const variant = item.variant;
-                const product = variant.product;
+                if (variant) {
+                    variant.stock += item.quantity;
+                    await queryRunner.manager.save(variant);
 
-                variant.stock += item.quantity;
-                await queryRunner.manager.save(variant);
-
-                product.sold = Math.max(0, product.sold - item.quantity);
-                await queryRunner.manager.save(product);
+                    if (variant.product) {
+                        variant.product.sold = Math.max(0, variant.product.sold - item.quantity);
+                        await queryRunner.manager.save(variant.product);
+                    }
+                }
             }
 
             order.status = "cancelled";
@@ -582,7 +593,6 @@ export class OrderController {
 
             await queryRunner.commitTransaction();
 
-            // Cập nhật trạng thái đơn hàng thời gian thực cho Admin
             notifyOrderStatusChanged({
                 orderId: order.orderId,
                 status: "cancelled",
@@ -603,9 +613,6 @@ export class OrderController {
         }
     }
 
-    /**
-     * Yêu cầu hoàn trả đơn hàng
-     */
     static async returnOrder(req: any, res: Response) {
         try {
             const userId = req.user?.userId || req.user?.id;
@@ -616,6 +623,12 @@ export class OrderController {
 
             if (!order) return res.status(404).json({ message: "Không tìm thấy đơn hàng" });
             if (order.status !== "completed") return res.status(400).json({ message: "Chỉ có thể trả hàng khi đơn đã hoàn tất" });
+
+            const diffTime = Math.abs(new Date().getTime() - new Date(order.createdAt).getTime());
+            const diffDays = diffTime / (1000 * 60 * 60 * 24);
+            if (diffDays > 7) {
+                return res.status(400).json({ message: "Đơn hàng đã đặt thành công quá 7 ngày, không thể hoàn trả theo chính sách của shop" });
+            }
 
             order.status = "returned";
             await orderRepo.save(order);

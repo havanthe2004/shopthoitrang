@@ -7,25 +7,25 @@ export class Address {
     addressId!: number;
 
     @Column()
-    receiverName!: string; // Tên người nhận
+    receiverName!: string; 
 
     @Column()
-    phone!: string; // Số điện thoại nhận hàng
+    phone!: string; 
 
     @Column()
-    province!: string; // Tỉnh/Thành phố
+    province!: string; 
 
     @Column()
-    district!: string; // Quận/Huyện
+    district!: string; 
 
     @Column()
-    ward!: string; // Phường/Xã
+    ward!: string; 
 
     @Column()
-    detailAddress!: string; // Số nhà, tên đường
+    detailAddress!: string; 
 
     @Column({ default: false })
-    isDefault!: boolean; // Địa chỉ mặc định
+    isDefault!: boolean; 
 
     @ManyToOne(() => User, user => user.addresses, { onDelete: 'CASCADE' })
     user!: User;

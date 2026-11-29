@@ -4,7 +4,6 @@ import { verifyAdminToken, requireRoles } from "../middlewares/adminAuth.middlew
 
 const router = Router();
 
-// Route: /api/admin/dashboard
 router.get("/", verifyAdminToken, requireRoles("admin", "manager"), AdminDashboardController.getDashboardData);
 
 export default router;

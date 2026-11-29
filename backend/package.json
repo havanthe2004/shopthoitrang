@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "npm --prefix ../automation_tests test",
     "dev": "ts-node-dev --respawn --transpile-only --inspect=9229 src/server.ts",
     "build": "tsc",
     "start": "node dist/server.js"

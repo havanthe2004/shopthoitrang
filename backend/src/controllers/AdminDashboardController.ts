@@ -26,39 +26,50 @@ export class AdminDashboardController {
 
 
             const revResult = await orderRepo.createQueryBuilder("order")
-                .select("SUM(order.totalPrice)", "total")
+                .innerJoin("order.items", "item")
+                .innerJoin("item.variant", "variant")
+                .select("SUM(item.price * item.quantity)", "totalRevenue")
+                .addSelect("SUM(variant.costPrice * item.quantity)", "totalCost")
                 .where("order.status = :status", { status: "completed" })
                 .andWhere("order.paymentStatus = :paymentStatus", { paymentStatus: "paid" }) 
                 .getRawOne();
 
-            const totalRevenue = revResult?.total ? Number(revResult.total) : 0;
-
+            const totalRevenue = revResult?.totalRevenue ? Number(revResult.totalRevenue) : 0;
+            const totalCost = revResult?.totalCost ? Number(revResult.totalCost) : 0;
+            const totalProfit = totalRevenue - totalCost;
+            const profitMargin = totalRevenue > 0 ? Math.round((totalProfit / totalRevenue) * 100) : 0;
 
             let chartQuery = orderRepo.createQueryBuilder("order")
+                .innerJoin("order.items", "item")
+                .innerJoin("item.variant", "variant")
                 .where("order.status = :status", { status: "completed" });
 
             if (revFilter === 'custom' && revStart && revEnd) {
                 chartQuery.andWhere("DATE(order.createdAt) >= :start AND DATE(order.createdAt) <= :end", { start: revStart, end: revEnd })
                     .select("DATE_FORMAT(order.createdAt, '%Y-%m-%d')", "date")
-                    .addSelect("SUM(order.totalPrice)", "revenue")
+                    .addSelect("SUM(item.price * item.quantity)", "revenue")
+                    .addSelect("SUM((item.price - variant.costPrice) * item.quantity)", "profit")
                     .groupBy("DATE_FORMAT(order.createdAt, '%Y-%m-%d')")
                     .orderBy("date", "ASC");
             } else if (revFilter === 'year') {
                 chartQuery.select("YEAR(order.createdAt)", "date")
-                    .addSelect("SUM(order.totalPrice)", "revenue")
+                    .addSelect("SUM(item.price * item.quantity)", "revenue")
+                    .addSelect("SUM((item.price - variant.costPrice) * item.quantity)", "profit")
                     .groupBy("YEAR(order.createdAt)")
                     .orderBy("date", "DESC").limit(5);
             } else if (revFilter === 'week') {
                 const weekFormat = "CONCAT(YEAR(order.createdAt), '-W', LPAD(WEEK(order.createdAt, 1), 2, '0'))";
 
                 chartQuery.select(weekFormat, "date")
-                    .addSelect("SUM(order.totalPrice)", "revenue")
+                    .addSelect("SUM(item.price * item.quantity)", "revenue")
+                    .addSelect("SUM((item.price - variant.costPrice) * item.quantity)", "profit")
                     .groupBy(weekFormat)
                     .orderBy(weekFormat, "DESC")
                     .limit(12);
             } else {
                 chartQuery.select("DATE_FORMAT(order.createdAt, '%Y-%m')", "date")
-                    .addSelect("SUM(order.totalPrice)", "revenue")
+                    .addSelect("SUM(item.price * item.quantity)", "revenue")
+                    .addSelect("SUM((item.price - variant.costPrice) * item.quantity)", "profit")
                     .groupBy("DATE_FORMAT(order.createdAt, '%Y-%m')")
                     .orderBy("date", "DESC").limit(12);
             }
@@ -67,7 +78,8 @@ export class AdminDashboardController {
 
             const chartData = (revFilter === 'custom' ? chartDataRaw : chartDataRaw.reverse()).map(item => ({
                 date: item.date,
-                revenue: Number(item.revenue)
+                revenue: Number(item.revenue),
+                profit: Number(item.profit || 0)
             }));
 
             let topQuery = orderRepo.createQueryBuilder("order")
@@ -120,7 +132,10 @@ export class AdminDashboardController {
                         totalAdmins,
                         totalUsers,
                         totalOrders,
-                        totalRevenue
+                        totalRevenue,
+                        totalCost,
+                        totalProfit,
+                        profitMargin
                     },
                     chartData,
                     topProducts
