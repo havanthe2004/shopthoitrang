@@ -18,7 +18,7 @@ Hệ thống **Website Thương mại Điện tử Ngành Thời trang tích h�
 * **Đảm bảo chất lượng phần mềm:** Xây dựng bộ kiểm thử tự động toàn diện (End-to-End Automation Testing) với Microsoft Playwright Test.
 
 > 📝 **Lưu ý về phạm vi đóng góp cá nhân:**  
-> Đề tài có xuất phát điểm kế thừa từ ý tưởng đề tài môn học của nhóm trước đây. Trong đồ án tốt nghiệp này, sinh viên **Hà Văn Thế** đã **độc lập nghiên cứu, thiết kế lại kiến trúc, chuẩn hóa 24 bảng CSDL, lập trình toàn bộ Backend, tái cấu trúc Frontend và xây dựng bộ kiểm thử tự động**.
+> Đề tài có xuất phát điểm kế thừa từ ý tưởng đề tài môn học của nhóm trước đây(Hà Văn Thế  phụ trách code 100%, Nguyễn Viết Bình Dương phục trách test 100%, Ngô Hoàng Long phục trách thu thập tài liệu). Trong đồ án tốt nghiệp này, sinh viên **Hà Văn Thế** đã **độc lập nghiên cứu và phát triển, thiết kế lại kiến trúc, chuẩn hóa 24 bảng CSDL, lập trình toàn bộ Backend, tái cấu trúc Frontend và xây dựng bộ kiểm thử tự động**.
 
 ---
 
@@ -39,14 +39,18 @@ Hệ thống **Website Thương mại Điện tử Ngành Thời trang tích h�
 * **Xác thực & Bảo mật (Auth & Security):**
   * Cơ chế JWT kép: **Access Token** (ngắn hạn) và **Refresh Token** (lưu trữ DB để cấp mới).
   * Mã hóa mật khẩu an toàn với thư viện `bcrypt`.
-  * Phân quyền Role-based Access Control (RBAC): Phân tách tài khoản Người dùng (`User`) và Quản trị viên (`Admin`).
+  * Phân quyền truy cập đa cấp (Role-based Access Control - RBAC):
+    * **Khách hàng (`User`):** Đăng ký/đăng nhập, mua hàng, thanh toán VNPay, quản lý sổ địa chỉ, theo dõi đơn hàng, tương tác chat AI & CSKH.
+    * **Nhân viên (`staff`):** Quản lý sản phẩm & biến thể SKU, kiểm soát tồn kho, xử lý đơn hàng, trực tin nhắn tư vấn khách hàng.
+    * **Quản lý (`manager`):** Toàn bộ quyền Nhân viên + Quản lý danh mục/thương hiệu/kiểu dáng, duyệt tin tức, quản lý khách hàng, quản lý nhân viên và xem báo cáo thống kê doanh thu.
+    * **Quản trị viên tối cao (`admin`):** Toàn quyền hệ thống + Cấu hình website/banner quảng cáo, phân quyền & khóa tài khoản quản trị, truy vết nhật ký hệ thống (`AdminLog`).
 * **Xử lý File Upload:** Multer (lưu trữ ảnh sản phẩm, banner và avatar vào thư mục tĩnh an toàn).
 * **Thanh toán trực tuyến:** Cổng thanh toán VNPay SDK (tạo URL, xác thực mã băm IPN/Return checksum SHA512).
 * **Gửi Email tự động:** Nodemailer (SMTP gửi mã OTP xác thực và cấp lại mật khẩu).
 * **Giao tiếp thời gian thực:** Socket.IO Server (kết nối phòng chat và push thông báo đơn hàng).
 * **Trí tuệ nhân tạo (AI Engine):** Google Generative AI SDK (`@google/generative-ai` - Gemini Pro/Flash).
 
-### 🧪 Kiểm thử phần mềm (Testing & QA)
+### 🧪 Kiểm thử phần mềm 
 * **E2E Automation Testing:** Microsoft Playwright Test (Bộ kiểm thử tự động toàn diện các phân hệ: Xác thực tài khoản, Quản lý hồ sơ cá nhân, Luồng mua hàng & Thanh toán).
 
 ---
@@ -57,15 +61,12 @@ Hệ thống được thiết kế chuẩn hóa quan hệ nhằm đáp ứng mô
 
 | Nhóm chức năng | Các bảng thực thể chính |
 | :--- | :--- |
-| **Xác thực & Người dùng** | `User`, `Admin`, `RefreshToken`, `AdminRefreshToken`, `Otp`, `Address` |
+| **Xác thực & Phân quyền (RBAC)** | `User` (Khách hàng), `Admin` (Phân quyền 3 chức vụ: `admin`, `manager`, `staff`), `RefreshToken`, `AdminRefreshToken`, `Otp`, `Address` |
 | **Quản lý Sản phẩm & Biến thể** | `Product`, `ProductVariant`, `ProductColor`, `ProductImage`, `Category`, `Brand`, `Fit` |
 | **Bán hàng & Giỏ hàng** | `Cart`, `CartItem`, `Order`, `OrderItem`, `PaymentTransaction` |
 | **Tương tác & Chăm sóc khách hàng** | `Conversation`, `Message` (Hỗ trợ lưu trữ hội thoại với AI và Nhân viên CSKH) |
 | **Nội dung & Hệ thống** | `Post` (Tin tức), `Banner`, `WebsiteConfig`, `AdminLog` |
 
-*(Chi tiết sơ đồ lớp quan hệ xem tại tệp: `SoDoLop_Chuan_UML.svg`)*
-
----
 
 ## 🚀 4. Hướng dẫn Cài đặt & Chạy Dự án
 
@@ -160,17 +161,6 @@ Hệ thống được thiết kế chuẩn hóa quan hệ nhằm đáp ứng mô
      ```bash
      npx playwright show-report
      ```
-
----
-
-## 🤖 5. Báo cáo Công bố Sử dụng AI (AI Disclosure)
-
-Nhằm đảm bảo tính minh bạch và liêm chính học thuật trong nghiên cứu đồ án:
-* **Mức độ hỗ trợ của công cụ AI sinh mã:**
-  * **Frontend (khoảng 60% khởi tạo):** AI hỗ trợ tạo khung component giao diện bằng Tailwind CSS, các mẫu Form Zod schema và định nghĩa Type TypeScript. Sinh viên trực tiếp thiết kế luồng Redux Toolkit, Interceptor xử lý Refresh Token và tích hợp Socket.IO.
-  * **Backend (khoảng 30% khởi tạo):** AI hỗ trợ gợi ý cấu trúc boilerplate Controller/Route; sinh viên độc lập thiết kế 24 bảng dữ liệu TypeORM, xử lý bảo mật JWT, checksum VNPay, logic kiểm tra tồn kho và thuật toán Context Injection cho Gemini.
-* **Tích hợp AI trong sản phẩm:**
-  * Trợ lý ảo ứng dụng Google Gemini API để tư vấn bán hàng tự động dựa trên danh mục dữ liệu thực tế trích xuất từ database.
 
 ---
 
