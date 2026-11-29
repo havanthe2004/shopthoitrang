@@ -6,7 +6,7 @@ import { getBrandsAPI, getFitsAPI, type Brand, type Fit } from '../../services/p
 import { toast } from 'react-toastify';
 import {
   Save, ArrowLeft, Plus, Trash2, Upload,
-  Package, Palette, Layers, ChevronDown, X, Loader2, Info, Eye, EyeOff, AlertCircle
+  Package, Palette, Layers, ChevronDown, X, Loader2, Info, EyeOff, AlertCircle, RotateCcw
 } from 'lucide-react';
 
 const EditProduct = () => {
@@ -62,12 +62,17 @@ const EditProduct = () => {
             categoryId: p.category?.categoryId || "", isActive: p.isActive
           });
 
-          const mappedColors = p.colors.map((c: any) => ({
+          const mappedColors = (p.colors || []).map((c: any) => ({
             productColorId: c.productColorId,
             color: c.color,
             hexCode: c.hexCode,
-            isActive: c.isActive,
-            variants: p.variants.filter((v: any) => v.color?.productColorId === c.productColorId),
+            isActive: c.isActive !== false,
+            variants: (p.variants || [])
+              .filter((v: any) => v.color?.productColorId === c.productColorId)
+              .map((v: any) => ({
+                ...v,
+                isActive: v.isActive !== false
+              })),
             oldImages: c.images || [],
             newImages: [],
             newPreviews: []
@@ -153,6 +158,12 @@ const EditProduct = () => {
       return false;
     }
 
+    const activeColors = colors.filter(c => c.isActive);
+    if (activeColors.length === 0) {
+      toast.warn("Sản phẩm phải có ít nhất 1 nhóm màu đang hoạt động!");
+      return false;
+    }
+
     for (let i = 0; i < colors.length; i++) {
       const c = colors[i];
 
@@ -177,6 +188,14 @@ const EditProduct = () => {
         return false;
       }
 
+      if (c.isActive) {
+        const activeVariants = c.variants.filter((v: any) => v.isActive);
+        if (activeVariants.length === 0) {
+          toast.warn(`Màu [${c.color}] phải có ít nhất 1 biến thể đang hoạt động!`);
+          return false;
+        }
+      }
+
       for (let j = 0; j < c.variants.length; j++) {
         const v = c.variants[j];
 
@@ -185,14 +204,16 @@ const EditProduct = () => {
           return false;
         }
 
-        if (Number(v.costPrice) <= 0) {
-          toast.warn(`Màu ${c.color} - size ${v.size} phải có giá vốn > 0`);
-          return false;
-        }
+        if (v.isActive) {
+          if (Number(v.costPrice) <= 0) {
+            toast.warn(`Màu ${c.color} - size ${v.size} phải có giá vốn > 0`);
+            return false;
+          }
 
-        if (v.price <= 0) {
-          toast.warn(`Màu ${c.color} - size ${v.size} phải có giá bán > 0`);
-          return false;
+          if (v.price <= 0) {
+            toast.warn(`Màu ${c.color} - size ${v.size} phải có giá bán > 0`);
+            return false;
+          }
         }
 
         if (v.stock < 0) {
@@ -252,19 +273,84 @@ const EditProduct = () => {
     }
   };
 
-  const triggerDeleteVariant = (cIdx: number, vIdx: number, size: string) => {
+  const triggerDeleteColor = (cIdx: number) => {
+    // Nếu chỉ có 1 màu sắc duy nhất -> Không cho xóa / ngừng kinh doanh!
+    if (colors.length <= 1) {
+      toast.warn("Sản phẩm phải có ít nhất 1 màu sắc! Bạn không thể xóa hoặc ngừng kinh doanh màu duy nhất.");
+      return;
+    }
+
+    // Nếu chỉ còn 1 nhóm màu đang hoạt động -> Không cho ngừng kinh doanh màu hoạt động duy nhất!
+    const activeColors = colors.filter(cl => cl.isActive);
+    if (activeColors.length <= 1 && colors[cIdx].isActive) {
+      toast.warn("Sản phẩm phải có ít nhất 1 nhóm màu đang hoạt động! Bạn không thể ngừng kinh doanh màu hoạt động duy nhất.");
+      return;
+    }
+
+    const colorName = colors[cIdx]?.color || `Màu #${cIdx + 1}`;
+
+    // Nếu là màu mới thêm chưa lưu vào CSDL
+    if (!colors[cIdx].productColorId) {
+      const nc = colors.filter((_, i) => i !== cIdx);
+      setColors(nc);
+      toast.info(`Đã gỡ nhóm màu "${colorName}" chưa lưu`);
+      return;
+    }
+
+    // Nếu là màu đã có trong CSDL: Xóa mềm
     setConfirmModal({
       isOpen: true,
-      title: "Xác nhận xóa biến thể",
-      message: `Bạn có chắc chắn muốn xóa biến thể size "${size || 'này'}"?`,
-      confirmText: "Xóa biến thể",
+      title: "Xác nhận ngừng kinh doanh nhóm màu",
+      message: `Bạn có chắc muốn ngừng kinh doanh nhóm màu "${colorName}"? Nhóm màu và toàn bộ biến thể của nó sẽ được làm mờ trên trang quản trị và ẩn khỏi khách hàng. Bạn có thể khôi phục lại bất kỳ lúc nào.`,
+      confirmText: "Ngừng kinh doanh",
       buttonColor: "bg-rose-600 hover:bg-rose-700",
       action: () => {
         const nc = [...colors];
-        nc[cIdx].variants.splice(vIdx, 1);
+        nc[cIdx].isActive = false;
+        nc[cIdx].variants = nc[cIdx].variants.map((v: any) => ({ ...v, isActive: false }));
         setColors(nc);
         setConfirmModal(prev => ({ ...prev, isOpen: false }));
-        toast.info("Đã xóa biến thể khỏi danh sách");
+        toast.info(`Đã chuyển nhóm màu "${colorName}" sang ngừng kinh doanh`);
+      }
+    });
+  };
+
+  const triggerDeleteVariant = (cIdx: number, vIdx: number, size: string) => {
+    // Nếu màu này chỉ có 1 biến thể duy nhất -> Không cho xóa!
+    if (colors[cIdx].variants.length <= 1) {
+      toast.warn("Mỗi màu sắc phải có ít nhất 1 biến thể! Bạn không thể xóa biến thể duy nhất còn lại.");
+      return;
+    }
+
+    // Nếu màu này chỉ còn 1 biến thể đang hoạt động -> Không cho ngừng kinh doanh biến thể duy nhất!
+    const activeVariants = colors[cIdx].variants.filter((v: any) => v.isActive);
+    if (activeVariants.length <= 1 && colors[cIdx].variants[vIdx].isActive) {
+      toast.warn("Mỗi màu sắc phải có ít nhất 1 biến thể đang hoạt động! Bạn không thể ẩn biến thể hoạt động duy nhất.");
+      return;
+    }
+
+    // Nếu là biến thể mới tạo chưa lưu DB, gỡ khỏi mảng
+    if (!colors[cIdx].variants[vIdx].productVariantId) {
+      const nc = [...colors];
+      nc[cIdx].variants.splice(vIdx, 1);
+      setColors(nc);
+      toast.info("Đã gỡ biến thể chưa lưu");
+      return;
+    }
+
+    // Biến thể đã có trong DB: Xóa mềm (chuyển isActive = false, làm mờ đi và có nút khôi phục)
+    setConfirmModal({
+      isOpen: true,
+      title: "Xác nhận xóa mềm biến thể",
+      message: `Bạn có chắc muốn xóa mềm (ngừng kinh doanh) biến thể size "${size || 'này'}"? Biến thể sẽ được làm mờ trên trang quản trị và ẩn khỏi khách hàng. Bạn có thể khôi phục lại bất kỳ lúc nào.`,
+      confirmText: "Ngừng kinh doanh",
+      buttonColor: "bg-rose-600 hover:bg-rose-700",
+      action: () => {
+        const nc = [...colors];
+        nc[cIdx].variants[vIdx].isActive = false;
+        setColors(nc);
+        setConfirmModal(prev => ({ ...prev, isOpen: false }));
+        toast.info(`Đã làm mờ và chuyển size "${size}" sang ngừng kinh doanh`);
       }
     });
   };
@@ -388,8 +474,8 @@ const EditProduct = () => {
 
             <div className="space-y-6">
               {colors.map((c, cIdx) => (
-                <section key={cIdx} className={`bg-white rounded-2xl shadow-sm border transition-all ${!c.isActive ? 'opacity-60 grayscale-[0.5]' : 'border-slate-200'}`}>
-                  <div className="bg-slate-50 px-6 py-4 flex items-center justify-between border-b border-slate-100">
+                <section key={cIdx} className={`bg-white rounded-2xl shadow-sm border transition-all ${!c.isActive ? 'opacity-75 bg-slate-50/80 border-dashed border-amber-300' : 'border-slate-200'}`}>
+                  <div className={`px-6 py-4 flex items-center justify-between border-b ${!c.isActive ? 'bg-amber-50/60 border-amber-200' : 'bg-slate-50 border-slate-100'}`}>
                     <div className="flex items-center gap-4 flex-1">
                       <input
                         type="color"
@@ -412,27 +498,45 @@ const EditProduct = () => {
                           setColors(nc);
                         }}
                       />
+                      {!c.isActive && (
+                        <span className="px-2.5 py-1 text-xs font-semibold rounded-full bg-amber-100 text-amber-800 border border-amber-300 shrink-0">
+                          Đã ngừng kinh doanh
+                        </span>
+                      )}
                     </div>
                     <div className="flex items-center gap-2">
-                      <button
-                        onClick={() => {
-                          const nc = [...colors];
-                          nc[cIdx].isActive = !nc[cIdx].isActive;
-                          setColors(nc);
-                        }}
-                        className={`p-2 rounded-lg transition-colors ${c.isActive ? 'text-indigo-600 bg-indigo-50 hover:bg-indigo-100' : 'text-slate-400 bg-slate-200'}`}
-                        title={c.isActive ? "Ẩn màu này" : "Hiện màu này"}
-                      >
-                        {c.isActive ? <Eye size={18} /> : <EyeOff size={18} />}
-                      </button>
-                      {!c.productColorId && (
-                        <button onClick={() => {
-                          const nc = colors.filter((_, i) => i !== cIdx);
-                          setColors(nc);
-                        }} className="p-2 text-rose-500 hover:bg-rose-50 rounded-lg">
-                          <Trash2 size={18} />
+                      {!c.isActive ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const nc = [...colors];
+                            nc[cIdx].isActive = true;
+                            setColors(nc);
+                            toast.success(`Đã khôi phục nhóm màu "${c.color || 'này'}"`);
+                          }}
+                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 transition-colors shadow-sm"
+                          title="Khôi phục nhóm màu hoạt động trở lại"
+                        >
+                          <RotateCcw size={14} /> Khôi phục màu
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => triggerDeleteColor(cIdx)}
+                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-slate-500 hover:text-amber-700 hover:bg-amber-50 border border-slate-200 hover:border-amber-200 transition-colors"
+                          title="Ngừng kinh doanh nhóm màu này"
+                        >
+                          <EyeOff size={14} /> Ngừng kinh doanh
                         </button>
                       )}
+                      <button
+                        type="button"
+                        onClick={() => triggerDeleteColor(cIdx)}
+                        className="p-2 text-slate-300 hover:text-rose-500 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                        title={c.productColorId ? "Ngừng kinh doanh nhóm màu này" : "Xóa nhóm màu chưa lưu"}
+                      >
+                        <Trash2 size={18} />
+                      </button>
                     </div>
                   </div>
 
@@ -489,13 +593,19 @@ const EditProduct = () => {
                       <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Kích thước & Kho hàng</p>
                       <div className="space-y-3">
                         {c.variants.map((v: any, vIdx: number) => (
-                          <div key={vIdx} className={`flex items-end gap-3 p-4 rounded-xl border transition-all ${v.hasOrders ? 'bg-amber-50/40 border-amber-100' : 'bg-slate-50 border-slate-100'} ${!v.isActive ? 'opacity-50' : ''}`}>
+                          <div key={vIdx} className={`flex items-end gap-3 p-4 rounded-xl border transition-all ${!v.isActive ? 'opacity-65 bg-amber-50/40 border-dashed border-amber-300' : 'bg-slate-50 border-slate-100'}`}>
                             <div className="flex-1">
-                              <p className="text-[10px] font-bold text-slate-400 uppercase mb-1.5 ml-1">Size</p>
+                              <div className="flex items-center gap-1.5 mb-1.5 ml-1">
+                                <p className="text-[10px] font-bold text-slate-400 uppercase">Size</p>
+                                {!v.isActive && (
+                                  <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
+                                    Ngừng bán
+                                  </span>
+                                )}
+                              </div>
                               <input
-                                disabled={v.hasOrders}
                                 placeholder="XL, 42..."
-                                className={`w-full px-3 py-2.5 rounded-lg border-none ring-1 ring-slate-200 outline-none text-sm font-bold ${v.hasOrders ? 'bg-slate-100 cursor-not-allowed text-slate-400' : 'bg-white focus:ring-2 focus:ring-indigo-500 shadow-sm'}`}
+                                className="w-full px-3 py-2.5 rounded-lg border-none ring-1 ring-slate-200 outline-none text-sm font-bold bg-white focus:ring-2 focus:ring-indigo-500 shadow-sm"
                                 value={v.size}
                                 onChange={e => { const nc = [...colors]; nc[cIdx].variants[vIdx].size = e.target.value; setColors(nc); }}
                               />
@@ -520,28 +630,40 @@ const EditProduct = () => {
                               <input type="number" className="w-full px-3 py-2.5 rounded-lg border-none ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-500 outline-none text-sm font-bold bg-white shadow-sm" value={v.stock} onChange={e => { const nc = [...colors]; nc[cIdx].variants[vIdx].stock = Number(e.target.value); setColors(nc); }} />
                             </div>
 
-                            <div className="flex gap-1">
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  const nc = [...colors];
-                                  nc[cIdx].variants[vIdx].isActive = !nc[cIdx].variants[vIdx].isActive;
-                                  setColors(nc);
-                                }}
-                                className={`p-2.5 rounded-lg transition-colors ${v.isActive ? 'text-indigo-600 bg-indigo-50 hover:bg-indigo-100' : 'text-slate-400 bg-slate-200'}`}
-                                title={v.isActive ? "Đang hiện" : "Đang ẩn"}
-                              >
-                                {v.isActive ? <Eye size={18} /> : <EyeOff size={18} />}
-                              </button>
-
-                              {!v.hasOrders && (
+                            <div className="flex gap-1.5 items-center">
+                              {!v.isActive ? (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const nc = [...colors];
+                                    nc[cIdx].variants[vIdx].isActive = true;
+                                    setColors(nc);
+                                    toast.success(`Đã khôi phục biến thể size "${v.size || ''}" hoạt động trở lại`);
+                                  }}
+                                  className="flex items-center gap-1.5 px-3 py-2.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-lg text-xs font-bold transition-all shadow-sm cursor-pointer whitespace-nowrap"
+                                  title="Khôi phục biến thể hoạt động trở lại"
+                                >
+                                  <RotateCcw size={14} /> Khôi phục
+                                </button>
+                              ) : (
                                 <button
                                   type="button"
                                   onClick={() => triggerDeleteVariant(cIdx, vIdx, v.size)}
-                                  className="p-2.5 text-slate-300 hover:text-rose-500 hover:bg-rose-50 rounded-lg transition-colors"
-                                  title="Xóa biến thể"
+                                  className="flex items-center gap-1 px-3 py-2.5 text-slate-500 hover:text-amber-700 hover:bg-amber-50 rounded-lg text-xs font-medium border border-slate-200 hover:border-amber-200 transition-colors cursor-pointer"
+                                  title="Ngừng kinh doanh biến thể này (xóa mềm)"
                                 >
-                                  <Trash2 size={18} />
+                                  <EyeOff size={15} /> <span className="hidden sm:inline">Ẩn</span>
+                                </button>
+                              )}
+
+                              {!v.productVariantId && (
+                                <button
+                                  type="button"
+                                  onClick={() => triggerDeleteVariant(cIdx, vIdx, v.size)}
+                                  className="p-2.5 text-slate-300 hover:text-rose-500 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                                  title="Xóa biến thể nháp"
+                                >
+                                  <Trash2 size={16} />
                                 </button>
                               )}
                             </div>

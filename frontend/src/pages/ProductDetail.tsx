@@ -88,7 +88,8 @@ const ProductDetail = () => {
     const imageList = useMemo<string[]>(() => {
         if (!product?.colors) return [];
 
-        const imgs = product.colors.flatMap((c: any) =>
+        const activeColors = product.colors.filter((c: any) => c.isActive !== false);
+        const imgs = activeColors.flatMap((c: any) =>
             c.images?.map((i: any) => i.url) || []
         );
 
@@ -96,14 +97,28 @@ const ProductDetail = () => {
     }, [product]);
 
     const uniqueColors = useMemo(() => {
-        return product?.colors || [];
+        if (!product?.colors) return [];
+        const activeVariants = (product?.variants || []).filter((v: any) => v.isActive !== false);
+        return product.colors.filter((c: any) => {
+            if (c.isActive === false) return false;
+            if (activeVariants.length > 0) {
+                return activeVariants.some((v: any) => 
+                    v.color?.productColorId === c.productColorId || v.color?.color === c.color
+                );
+            }
+            return true;
+        });
     }, [product]);
 
     const availableSizes = useMemo(() => {
         if (!product?.variants || !selectedColor) return [];
 
         const sizes = product.variants
-            .filter((v: any) => v.color?.color === selectedColor && v.isActive)
+            .filter((v: any) => 
+                (v.color?.color === selectedColor || v.color?.name === selectedColor) && 
+                v.isActive !== false &&
+                (!v.color || v.color.isActive !== false)
+            )
             .map((v: any) => v.size);
 
         return Array.from(new Set(sizes));
@@ -112,8 +127,10 @@ const ProductDetail = () => {
     const currentVariant = useMemo(() => {
         return product?.variants?.find(
             (v: any) =>
-                v.color?.color === selectedColor &&
-                v.size === selectedSize
+                (v.color?.color === selectedColor || v.color?.name === selectedColor) &&
+                v.size === selectedSize &&
+                v.isActive !== false &&
+                (!v.color || v.color.isActive !== false)
         );
     }, [selectedColor, selectedSize, product]);
 
@@ -121,7 +138,10 @@ const ProductDetail = () => {
         if (currentVariant?.price) {
             return Number(currentVariant.price);
         }
-        const prices = (product?.variants || []).map((v: any) => Number(v.price)).filter(Boolean);
+        const prices = (product?.variants || [])
+            .filter((v: any) => v.isActive !== false && (!v.color || v.color.isActive !== false))
+            .map((v: any) => Number(v.price))
+            .filter(Boolean);
         if (prices.length > 0) {
             return Math.min(...prices);
         }
@@ -135,6 +155,12 @@ const ProductDetail = () => {
             setMainImage(colorObj.images[0].url);
         }
     };
+
+    useEffect(() => {
+        if (uniqueColors.length > 0 && (!selectedColor || !uniqueColors.some((c: any) => c.color === selectedColor))) {
+            handleColorClick(uniqueColors[0]);
+        }
+    }, [uniqueColors]);
 
     useEffect(() => {
         if (currentVariant && currentVariant.stock > 0 && quantity > currentVariant.stock) {
@@ -196,8 +222,8 @@ const ProductDetail = () => {
             return toast.error("Vui lòng chọn đầy đủ Màu sắc và Kích thước.");
         }
 
-        if (!currentVariant || currentVariant.stock <= 0) {
-            return toast.error("Lựa chọn này hiện đang hết hàng.");
+        if (!currentVariant || currentVariant.isActive === false || currentVariant.stock <= 0) {
+            return toast.error("Lựa chọn này hiện đang hết hàng hoặc ngừng kinh doanh.");
         }
 
         const finalQuantity = quantity < 1 ? 1 : quantity;

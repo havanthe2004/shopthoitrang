@@ -37,7 +37,10 @@ export class StockController {
                     "color.hexCode",
                     "images.productImageId",
                     "images.url"
-                ]);
+                ])
+                .where("variant.isActive = :variantActive", { variantActive: true })
+                .andWhere("product.isActive = :productActive", { productActive: true })
+                .andWhere("color.isActive = :colorActive", { colorActive: true });
 
             if (search) {
                 query.andWhere("product.name LIKE :search", { search: `%${search}%` });
