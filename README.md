@@ -15,10 +15,10 @@ Hệ thống **Website Thương mại Điện tử Ngành Thời trang tích h�
 * **Tích hợp Trợ lý ảo AI (Google Gemini):** Tư vấn sản phẩm, kiểm tra tồn kho trực tiếp theo thời gian thực và hỗ trợ chính sách mua hàng tự động qua kỹ thuật Context Injection.
 * **Tương tác Realtime:** Hỗ trợ phòng chat trực tiếp với nhân viên chăm sóc khách hàng qua giao thức WebSocket (Socket.IO).
 * **Thanh toán trực tuyến bảo mật:** Tích hợp Cổng thanh toán quốc gia VNPay (mã hóa kiểm tra chữ ký số SHA512).
-* **Đảm bảo chất lượng phần mềm:** Xây dựng bộ kiểm thử tự động (End-to-End Automation Testing) với Playwright và kiểm thử API với Postman.
+* **Đảm bảo chất lượng phần mềm:** Xây dựng bộ kiểm thử tự động toàn diện (End-to-End Automation Testing) với Microsoft Playwright Test.
 
 > 📝 **Lưu ý về phạm vi đóng góp cá nhân:**  
-> Đề tài có xuất phát điểm kế thừa từ ý tưởng đề tài môn học của nhóm trước đây. Trong đồ án tốt nghiệp này, sinh viên **Hà Văn Thế** đã **độc lập nghiên cứu, thiết kế lại kiến trúc, chuẩn hóa 24 bảng CSDL, lập trình toàn bộ Backend, tái cấu trúc Frontend và xây dựng bộ kiểm thử tự động**.
+> Đề tài có xuất phát điểm kế thừa từ ý tưởng đề tài môn học của nhóm trước đây(Hà Văn Thế  phụ trách code 100%, Nguyễn Viết Bình Dương phục trách test 100%, Ngô Hoàng Long phục trách thu thập tài liệu). Trong đồ án tốt nghiệp này, sinh viên **Hà Văn Thế** đã **độc lập nghiên cứu và phát triển, thiết kế lại kiến trúc, chuẩn hóa 24 bảng CSDL, lập trình toàn bộ Backend, tái cấu trúc Frontend và xây dựng bộ kiểm thử tự động**.
 
 ---
 
@@ -39,16 +39,15 @@ Hệ thống **Website Thương mại Điện tử Ngành Thời trang tích h�
 * **Xác thực & Bảo mật (Auth & Security):**
   * Cơ chế JWT kép: **Access Token** (ngắn hạn) và **Refresh Token** (lưu trữ DB để cấp mới).
   * Mã hóa mật khẩu an toàn với thư viện `bcrypt`.
-  * Phân quyền Role-based Access Control (RBAC): Phân tách tài khoản Người dùng (`User`) và Quản trị viên (`Admin`).
+  * Phân quyền truy cập đa cấp (Role-based Access Control - RBAC): Gồm Quản trị viên, Quản lý, Nhân viên.
 * **Xử lý File Upload:** Multer (lưu trữ ảnh sản phẩm, banner và avatar vào thư mục tĩnh an toàn).
 * **Thanh toán trực tuyến:** Cổng thanh toán VNPay SDK (tạo URL, xác thực mã băm IPN/Return checksum SHA512).
 * **Gửi Email tự động:** Nodemailer (SMTP gửi mã OTP xác thực và cấp lại mật khẩu).
 * **Giao tiếp thời gian thực:** Socket.IO Server (kết nối phòng chat và push thông báo đơn hàng).
 * **Trí tuệ nhân tạo (AI Engine):** Google Generative AI SDK (`@google/generative-ai` - Gemini Pro/Flash).
 
-### 🧪 Kiểm thử phần mềm (Testing & QA)
-* **E2E Automation Testing:** Playwright Test (với 30+ kịch bản tự động kiểm thử đăng nhập, đăng ký, hồ sơ, đặt hàng).
-* **API Testing:** Postman Collection & Runner.
+### 🧪 Kiểm thử phần mềm 
+* **E2E Automation Testing:** Microsoft Playwright Test (31 kịch bản kiểm thử tự động toàn diện bao quát 5 phân hệ cốt lõi: Xác thực tài khoản, Quản lý hồ sơ cá nhân, Luồng mua hàng & Thanh toán COD, Tạo sản phẩm đa biến thể Stepper Admin, và Quản lý giỏ hàng & Tìm kiếm sản phẩm).
 
 ---
 
@@ -58,15 +57,12 @@ Hệ thống được thiết kế chuẩn hóa quan hệ nhằm đáp ứng mô
 
 | Nhóm chức năng | Các bảng thực thể chính |
 | :--- | :--- |
-| **Xác thực & Người dùng** | `User`, `Admin`, `RefreshToken`, `AdminRefreshToken`, `Otp`, `Address` |
+| **Xác thực & Phân quyền (RBAC)** | `User` (Khách hàng), `Admin` (Phân quyền 3 chức vụ: `admin`, `manager`, `staff`), `RefreshToken`, `AdminRefreshToken`, `Otp`, `Address` |
 | **Quản lý Sản phẩm & Biến thể** | `Product`, `ProductVariant`, `ProductColor`, `ProductImage`, `Category`, `Brand`, `Fit` |
 | **Bán hàng & Giỏ hàng** | `Cart`, `CartItem`, `Order`, `OrderItem`, `PaymentTransaction` |
 | **Tương tác & Chăm sóc khách hàng** | `Conversation`, `Message` (Hỗ trợ lưu trữ hội thoại với AI và Nhân viên CSKH) |
 | **Nội dung & Hệ thống** | `Post` (Tin tức), `Banner`, `WebsiteConfig`, `AdminLog` |
 
-*(Chi tiết sơ đồ lớp quan hệ xem tại tệp: `SoDoLop_Chuan_UML.svg`)*
-
----
 
 ## 🚀 4. Hướng dẫn Cài đặt & Chạy Dự án
 
@@ -162,16 +158,27 @@ Hệ thống được thiết kế chuẩn hóa quan hệ nhằm đáp ứng mô
      npx playwright show-report
      ```
 
----
+5. **Danh mục 31 Kịch bản Kiểm thử Tự động (Playwright E2E):**
+   * **Phân hệ 1: Xác thực tài khoản (`01_auth.spec.ts` - 7 tests):** Đăng ký hợp lệ, Báo lỗi thiếu trường, Sai mật khẩu xác nhận, Đăng nhập người dùng thành công, Báo lỗi sai mật khẩu, Báo lỗi để trống đăng nhập, Báo lỗi trùng email.
+   * **Phân hệ 2: Quản lý hồ sơ cá nhân (`02_profile.spec.ts` - 4 tests):** Xem thông tin hồ sơ cá nhân, Cập nhật họ tên mới, Validate số điện thoại không hợp lệ, Validate họ tên quá ngắn.
+   * **Phân hệ 3: Bán hàng & Đặt hàng E2E (`03_order_flow.spec.ts` - 2 tests):** Toàn bộ quy trình mua hàng và thanh toán COD từ giỏ hàng đến đặt hàng thành công, Tra cứu lịch sử đơn hàng.
+   * **Phân hệ 4: Quản trị - Tạo sản phẩm Stepper (`04_product_creation.spec.ts` - 14 tests):**
+     * `[PRODUCT-01]`: Tạo sản phẩm hoàn chỉnh qua 3 bước Stepper (Thông tin chung -> Màu sắc & Ảnh -> Biến thể & Giá).
+     * `[PRODUCT-02]`: Validate bắt buộc nhập tên sản phẩm ở Bước 1.
+     * `[PRODUCT-03]`: Validate bắt buộc chọn danh mục ở Bước 1.
+     * `[PRODUCT-04]`: Validate bắt buộc chọn thương hiệu ở Bước 1.
+     * `[PRODUCT-05]`: Validate bắt buộc chọn form dáng ở Bước 1.
+     * `[PRODUCT-06]`: Validate bắt buộc nhập tên màu sắc ở Bước 2.
+     * `[PRODUCT-07]`: Validate bắt buộc tải lên ít nhất 1 ảnh cho mỗi nhóm màu ở Bước 2.
+     * `[PRODUCT-08]`: Cảnh báo khi người dùng xóa nhóm màu duy nhất còn lại ở Bước 2.
+     * `[PRODUCT-09]`: Thêm nhóm màu mới và xóa màu thông qua Modal xác nhận.
+     * `[PRODUCT-10]`: Nút Quay lại từ Bước 2 về Bước 1 bảo toàn dữ liệu đã nhập.
+     * `[PRODUCT-11]`: Validate biến thể khi để trống Size hoặc Giá bán <= 0 ở Bước 3.
+     * `[PRODUCT-12]`: Cảnh báo khi người dùng xóa biến thể duy nhất của màu ở Bước 3.
+     * `[PRODUCT-13]`: Thêm biến thể kích thước mới và xóa qua Modal xác nhận ở Bước 3.
+     * `[PRODUCT-14]`: Nút Hủy bỏ trong Modal xác nhận lưu sản phẩm giữ nguyên trạng thái ở Bước 3.
+   * **Phân hệ 5: Tìm kiếm & Giỏ hàng (`05_cart_and_search.spec.ts` - 4 tests):** Tìm kiếm sản phẩm theo từ khóa từ Header, Hiển thị giỏ hàng rỗng, Thêm sản phẩm vào giỏ hàng từ trang chi tiết, Xóa sản phẩm khỏi giỏ hàng.
 
-## 🤖 5. Báo cáo Công bố Sử dụng AI (AI Disclosure)
-
-Nhằm đảm bảo tính minh bạch và liêm chính học thuật trong nghiên cứu đồ án:
-* **Mức độ hỗ trợ của công cụ AI sinh mã:**
-  * **Frontend (khoảng 60% khởi tạo):** AI hỗ trợ tạo khung component giao diện bằng Tailwind CSS, các mẫu Form Zod schema và định nghĩa Type TypeScript. Sinh viên trực tiếp thiết kế luồng Redux Toolkit, Interceptor xử lý Refresh Token và tích hợp Socket.IO.
-  * **Backend (khoảng 30% khởi tạo):** AI hỗ trợ gợi ý cấu trúc boilerplate Controller/Route; sinh viên độc lập thiết kế 24 bảng dữ liệu TypeORM, xử lý bảo mật JWT, checksum VNPay, logic kiểm tra tồn kho và thuật toán Context Injection cho Gemini.
-* **Tích hợp AI trong sản phẩm:**
-  * Trợ lý ảo ứng dụng Google Gemini API để tư vấn bán hàng tự động dựa trên danh mục dữ liệu thực tế trích xuất từ database.
 
 ---
 

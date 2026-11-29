@@ -54,4 +54,42 @@ test.describe('Phân hệ Hồ sơ cá nhân: Cập nhật thông tin (Hà Văn 
     await expect(page.locator('input[name="name"]')).toHaveValue(updatedName);
   });
 
+  test('[PROFILE-03] Báo lỗi validate khi nhập số điện thoại sai định dạng', async ({ page }) => {
+    const testUser = generateTestUser();
+    await registerUserViaUI(page, testUser);
+    await loginUserViaUI(page, testUser.email, testUser.password);
+
+    await page.goto('/profile');
+    await page.waitForLoadState('networkidle');
+
+    // Mở chế độ chỉnh sửa
+    await page.getByRole('button', { name: /Chỉnh sửa hồ sơ/i }).click();
+
+    // Nhập số điện thoại sai định dạng
+    await page.locator('input[name="phone"]').fill('123456');
+    await page.getByRole('button', { name: /Lưu thay đổi/i }).click();
+
+    // Kiểm tra thông báo lỗi validation hiển thị
+    await expect(page.locator('text=Số điện thoại không đúng định dạng')).toBeVisible({ timeout: 5000 });
+  });
+
+  test('[PROFILE-04] Báo lỗi validate khi họ tên quá ngắn', async ({ page }) => {
+    const testUser = generateTestUser();
+    await registerUserViaUI(page, testUser);
+    await loginUserViaUI(page, testUser.email, testUser.password);
+
+    await page.goto('/profile');
+    await page.waitForLoadState('networkidle');
+
+    // Mở chế độ chỉnh sửa
+    await page.getByRole('button', { name: /Chỉnh sửa hồ sơ/i }).click();
+
+    // Để họ tên chỉ có 1 ký tự
+    await page.locator('input[name="name"]').fill('A');
+    await page.getByRole('button', { name: /Lưu thay đổi/i }).click();
+
+    // Kiểm tra thông báo lỗi validation hiển thị
+    await expect(page.locator('text=Họ và tên phải có ít nhất 2 ký tự')).toBeVisible({ timeout: 5000 });
+  });
+
 });

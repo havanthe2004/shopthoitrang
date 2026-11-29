@@ -68,3 +68,19 @@ export const loginUserViaUI = async (page: Page, email: string, password: string
   await page.waitForURL('http://localhost:5173/', { timeout: 10000 });
   await page.waitForLoadState('networkidle');
 };
+
+/**
+ * Thực hiện đăng nhập vào cổng Quản trị (Admin Portal)
+ */
+export const adminLoginViaUI = async (page: Page, username = 'admin', password = '@Admin123') => {
+  await page.goto('/admin/login', { waitUntil: 'domcontentloaded' });
+
+  // Nhập thông tin đăng nhập quản trị
+  await page.locator('input[type="text"]').fill(username);
+  await page.locator('input[type="password"]').fill(password);
+  await page.locator('button[type="submit"]').click();
+
+  // Đợi đăng nhập thành công và chuyển ra khỏi trang /admin/login
+  await page.waitForURL(url => url.pathname !== '/admin/login' && url.pathname.startsWith('/admin'), { timeout: 15000 });
+  await page.waitForLoadState('networkidle');
+};
