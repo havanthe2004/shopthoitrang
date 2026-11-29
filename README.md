@@ -39,11 +39,7 @@ Hệ thống **Website Thương mại Điện tử Ngành Thời trang tích h�
 * **Xác thực & Bảo mật (Auth & Security):**
   * Cơ chế JWT kép: **Access Token** (ngắn hạn) và **Refresh Token** (lưu trữ DB để cấp mới).
   * Mã hóa mật khẩu an toàn với thư viện `bcrypt`.
-  * Phân quyền truy cập đa cấp (Role-based Access Control - RBAC):
-    * **Khách hàng (`User`):** Đăng ký/đăng nhập, mua hàng, thanh toán VNPay, quản lý sổ địa chỉ, theo dõi đơn hàng, tương tác chat AI & CSKH.
-    * **Nhân viên (`staff`):** Quản lý sản phẩm & biến thể SKU, kiểm soát tồn kho, xử lý đơn hàng, trực tin nhắn tư vấn khách hàng.
-    * **Quản lý (`manager`):** Toàn bộ quyền Nhân viên + Quản lý danh mục/thương hiệu/kiểu dáng, duyệt tin tức, quản lý khách hàng, quản lý nhân viên và xem báo cáo thống kê doanh thu.
-    * **Quản trị viên tối cao (`admin`):** Toàn quyền hệ thống + Cấu hình website/banner quảng cáo, phân quyền & khóa tài khoản quản trị, truy vết nhật ký hệ thống (`AdminLog`).
+  * Phân quyền truy cập đa cấp (Role-based Access Control - RBAC): Gồm Quản trị viên, Quản lý, Nhân viên.
 * **Xử lý File Upload:** Multer (lưu trữ ảnh sản phẩm, banner và avatar vào thư mục tĩnh an toàn).
 * **Thanh toán trực tuyến:** Cổng thanh toán VNPay SDK (tạo URL, xác thực mã băm IPN/Return checksum SHA512).
 * **Gửi Email tự động:** Nodemailer (SMTP gửi mã OTP xác thực và cấp lại mật khẩu).
@@ -51,7 +47,7 @@ Hệ thống **Website Thương mại Điện tử Ngành Thời trang tích h�
 * **Trí tuệ nhân tạo (AI Engine):** Google Generative AI SDK (`@google/generative-ai` - Gemini Pro/Flash).
 
 ### 🧪 Kiểm thử phần mềm 
-* **E2E Automation Testing:** Microsoft Playwright Test (Bộ kiểm thử tự động toàn diện các phân hệ: Xác thực tài khoản, Quản lý hồ sơ cá nhân, Luồng mua hàng & Thanh toán).
+* **E2E Automation Testing:** Microsoft Playwright Test (Bộ kiểm thử tự động toàn diện các phân hệ: Xác thực tài khoản, Quản lý hồ sơ cá nhân, Luồng mua hàng & Thanh toán COD, và Tạo sản phẩm đa biến thể trong Cổng Quản trị).
 
 ---
 
