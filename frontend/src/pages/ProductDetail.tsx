@@ -34,7 +34,7 @@ const ProductDetail = () => {
     const [relatedProducts, setRelatedProducts] = useState<Product[]>([]);
     const [addingToCart, setAddingToCart] = useState(false);
 
-    const BASE_URL = import.meta.env.VITE_API_KEY;
+    const BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
     useEffect(() => {
         const fetchProduct = async () => {

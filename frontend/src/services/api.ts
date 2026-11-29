@@ -1,8 +1,10 @@
 import axios from 'axios';
 import { toast } from 'react-toastify';
 
+const API_URL = `${import.meta.env.VITE_API_BASE_URL}/api`;
+
 const api = axios.create({
-  baseURL: `${import.meta.env.VITE_API_KEY}/api`,
+  baseURL: API_URL,
   headers: { 'Content-Type': 'application/json' },
 });
 
@@ -51,7 +53,7 @@ api.interceptors.response.use(
       }
 
       try {
-        const res = await axios.post(`${import.meta.env.VITE_API_KEY}/api/auth/refresh-token`, { refreshToken });
+        const res = await axios.post(`${API_URL}/auth/refresh-token`, { refreshToken });
         const { accessToken } = res.data;
 
 

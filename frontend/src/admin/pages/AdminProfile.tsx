@@ -1,8 +1,8 @@
 import React, { useEffect, useState, useRef } from 'react';
-import { useDispatch } from 'react-redux'; 
+import { useDispatch } from 'react-redux';
 import { adminProfileService } from '../services/adminProfileService';
 import { adminProfileSchema } from '../../schemas/adminProfile.schema';
-import  { updateAdminInfo } from '../../redux/slices/adminAuthSlice'; 
+import { updateAdminInfo } from '../../redux/slices/adminAuthSlice';
 import {
     Camera, User, Phone, Lock, Save, ShieldCheck,
     RefreshCcw, AlertCircle
@@ -10,8 +10,8 @@ import {
 import { toast } from 'react-toastify';
 
 const AdminProfile = () => {
-    const BASE_URL = import.meta.env.VITE_API_KEY;
-    const dispatch = useDispatch(); 
+    const BASE_URL = import.meta.env.VITE_API_BASE_URL;
+    const dispatch = useDispatch();
 
     const [profile, setProfile] = useState({
         username: '',
@@ -78,7 +78,7 @@ const AdminProfile = () => {
 
         if (!validate.success) {
             const formattedErrors: any = {};
-            
+
             if (validate.error && validate.error.issues) {
                 validate.error.issues.forEach((issue) => {
                     const path = issue.path[0];
@@ -104,13 +104,13 @@ const AdminProfile = () => {
             if (response.admin) {
                 dispatch(updateAdminInfo(response.admin));
             }
-            
+
             toast.success("Cập nhật thành công!");
             setPasswords({ oldPassword: '', newPassword: '', confirmPassword: '' });
             setSelectedFile(null);
             setAvatarPreview(null);
-            loadProfile(); 
-            
+            loadProfile();
+
         } catch (error: any) {
             toast.error(error.response?.data?.message || "Lỗi cập nhật");
         } finally {
@@ -187,7 +187,7 @@ const AdminProfile = () => {
 
                     <div className="col-span-12 lg:col-span-8">
                         <form onSubmit={handleSubmit} className="bg-white p-10 rounded-[3rem] shadow-xl border border-slate-200 space-y-10">
-                            
+
                             <div className="space-y-6">
                                 <div className="flex items-center gap-2 mb-2">
                                     <User className="text-indigo-600" size={18} />

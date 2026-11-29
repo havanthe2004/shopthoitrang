@@ -23,8 +23,7 @@ interface Message {
     productData?: ProductData | null;
     createdAt?: string;
 }
-
-const SOCKET_URL = import.meta.env.VITE_API_KEY || import.meta.env.VITE_API_URL || 'http://localhost:3000';
+const SOCKET_URL = import.meta.env.VITE_API_BASE_URL;
 
 const ChatWidget: React.FC = () => {
     const [isOpen, setIsOpen] = useState(false);
@@ -320,8 +319,8 @@ const ChatWidget: React.FC = () => {
                             type="button"
                             onClick={() => handleSwitchMode('ai')}
                             className={`flex-1 py-1.5 px-2.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all shadow-sm ${chatMode === 'ai'
-                                    ? 'bg-white text-blue-600 shadow-sm ring-1 ring-blue-500/20'
-                                    : 'text-gray-600 hover:text-gray-900 bg-transparent'
+                                ? 'bg-white text-blue-600 shadow-sm ring-1 ring-blue-500/20'
+                                : 'text-gray-600 hover:text-gray-900 bg-transparent'
                                 }`}
                         >
                             <span className="text-sm">🤖</span>
@@ -335,8 +334,8 @@ const ChatWidget: React.FC = () => {
                             type="button"
                             onClick={() => handleSwitchMode('staff')}
                             className={`flex-1 py-1.5 px-2.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all shadow-sm ${chatMode === 'staff'
-                                    ? 'bg-white text-indigo-600 shadow-sm ring-1 ring-indigo-500/20'
-                                    : 'text-gray-600 hover:text-gray-900 bg-transparent'
+                                ? 'bg-white text-indigo-600 shadow-sm ring-1 ring-indigo-500/20'
+                                : 'text-gray-600 hover:text-gray-900 bg-transparent'
                                 }`}
                         >
                             <span className="text-sm">👤</span>
@@ -404,8 +403,8 @@ const ChatWidget: React.FC = () => {
                                             <div
                                                 key={idx}
                                                 className={`max-w-[85%] rounded-2xl p-2.5 shadow-sm border ${isUser
-                                                        ? 'bg-blue-50/90 border-blue-200 text-gray-800 self-end rounded-br-none'
-                                                        : 'bg-white border-gray-200 text-gray-800 self-start rounded-bl-none'
+                                                    ? 'bg-blue-50/90 border-blue-200 text-gray-800 self-end rounded-br-none'
+                                                    : 'bg-white border-gray-200 text-gray-800 self-start rounded-bl-none'
                                                     }`}
                                             >
                                                 <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1 flex items-center gap-1">
@@ -452,8 +451,8 @@ const ChatWidget: React.FC = () => {
                                         <div
                                             key={idx}
                                             className={`max-w-[78%] px-3 py-2 rounded-2xl text-xs sm:text-sm shadow-xs ${isUser
-                                                    ? 'bg-blue-600 text-white self-end rounded-br-none font-normal'
-                                                    : 'bg-white text-gray-800 border border-gray-200 self-start rounded-bl-none'
+                                                ? 'bg-blue-600 text-white self-end rounded-br-none font-normal'
+                                                : 'bg-white text-gray-800 border border-gray-200 self-start rounded-bl-none'
                                                 }`}
                                         >
                                             {!isUser && (
@@ -479,8 +478,8 @@ const ChatWidget: React.FC = () => {
                             type="button"
                             onClick={() => setShowProductModal(prev => !prev)}
                             className={`p-2 rounded-xl transition-all border flex items-center justify-center flex-shrink-0 ${showProductModal
-                                    ? 'bg-blue-50 border-blue-400 text-blue-600'
-                                    : 'bg-gray-100 hover:bg-gray-200 text-gray-700 border-gray-200'
+                                ? 'bg-blue-50 border-blue-400 text-blue-600'
+                                : 'bg-gray-100 hover:bg-gray-200 text-gray-700 border-gray-200'
                                 }`}
                             title="Chọn sản phẩm gửi vào chat"
                         >

@@ -33,8 +33,7 @@ interface Message {
     createdAt: string;
     conversation?: any;
 }
-
-const SOCKET_URL = import.meta.env.VITE_API_KEY || import.meta.env.VITE_API_URL || 'http://localhost:3000';
+const SOCKET_URL = import.meta.env.VITE_API_BASE_URL;
 const API_URL = `${SOCKET_URL}/api`;
 
 const ChatManagement: React.FC = () => {
@@ -42,7 +41,7 @@ const ChatManagement: React.FC = () => {
     const [selectedConvId, setSelectedConvId] = useState<number | null>(null);
     const [messages, setMessages] = useState<Message[]>([]);
     const [inputText, setInputText] = useState('');
-    
+
     const [hasMore, setHasMore] = useState(true);
     const [loadingMore, setLoadingMore] = useState(false);
 
@@ -122,7 +121,7 @@ const ChatManagement: React.FC = () => {
         }
         axios.patch(`${API_URL}/chat/conversations/${convId}/read`, { readerType: 'admin' }, {
             headers: { Authorization: `Bearer ${adminToken}` }
-        }).catch(() => {});
+        }).catch(() => { });
     };
 
     useEffect(() => {
@@ -164,7 +163,7 @@ const ChatManagement: React.FC = () => {
 
     const handleScroll = (e: UIEvent<HTMLDivElement>) => {
         if (!hasMore || loadingMore || !selectedConvId) return;
-        
+
         const target = e.target as HTMLDivElement;
         if (target.scrollTop === 0 && messages.length > 0) {
             const oldestMsgCursor = messages[0].createdAt;
@@ -195,7 +194,7 @@ const ChatManagement: React.FC = () => {
         socketRef.current.emit('sendMessage', {
             conversationId: selectedConvId,
             senderType: 'admin',
-            senderId: currentAdmin.adminId, 
+            senderId: currentAdmin.adminId,
             content: inputText,
             messageType: 'text'
         });
@@ -277,21 +276,19 @@ const ChatManagement: React.FC = () => {
                         const isUnread = (conv.unreadAdminCount || 0) > 0;
 
                         return (
-                            <div 
-                                key={conv.id} 
+                            <div
+                                key={conv.id}
                                 onClick={() => handleSelectConversation(conv.id)}
-                                className={`p-3.5 cursor-pointer transition-all hover:bg-gray-100/80 ${
-                                    isSelected 
-                                        ? 'bg-blue-50/90 border-l-4 border-blue-600 shadow-xs' 
-                                        : isUnread 
-                                            ? 'bg-amber-50/40 border-l-4 border-amber-500' 
-                                            : 'bg-white'
-                                }`}
+                                className={`p-3.5 cursor-pointer transition-all hover:bg-gray-100/80 ${isSelected
+                                    ? 'bg-blue-50/90 border-l-4 border-blue-600 shadow-xs'
+                                    : isUnread
+                                        ? 'bg-amber-50/40 border-l-4 border-amber-500'
+                                        : 'bg-white'
+                                    }`}
                             >
                                 <div className="flex justify-between items-start gap-2">
-                                    <div className={`text-sm truncate flex items-center gap-1.5 ${
-                                        isUnread ? 'font-black text-gray-950' : 'font-semibold text-gray-800'
-                                    }`}>
+                                    <div className={`text-sm truncate flex items-center gap-1.5 ${isUnread ? 'font-black text-gray-950' : 'font-semibold text-gray-800'
+                                        }`}>
                                         {isUnread && (
                                             <span className="w-2.5 h-2.5 rounded-full bg-red-600 flex-shrink-0 animate-pulse"></span>
                                         )}
@@ -315,9 +312,8 @@ const ChatManagement: React.FC = () => {
                                         )}
                                     </div>
                                 </div>
-                                <div className={`text-xs truncate mt-1 ${
-                                    isUnread ? 'font-bold text-gray-900' : 'font-normal text-gray-500'
-                                }`}>
+                                <div className={`text-xs truncate mt-1 ${isUnread ? 'font-bold text-gray-900' : 'font-normal text-gray-500'
+                                    }`}>
                                     {conv.lastMessage || 'Chưa có tin nhắn...'}
                                 </div>
                             </div>
@@ -361,34 +357,32 @@ const ChatManagement: React.FC = () => {
                             <div className="flex items-center gap-1.5 bg-gray-100 p-1 rounded-xl">
                                 <button
                                     onClick={() => handleAdminSwitchMode('ai')}
-                                    className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all ${
-                                        selectedConv?.chatMode === 'ai' 
-                                            ? 'bg-white text-blue-600 shadow-sm' 
-                                            : 'text-gray-500 hover:text-gray-900'
-                                    }`}
+                                    className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all ${selectedConv?.chatMode === 'ai'
+                                        ? 'bg-white text-blue-600 shadow-sm'
+                                        : 'text-gray-500 hover:text-gray-900'
+                                        }`}
                                 >
                                     🤖 AI xử lý
                                 </button>
                                 <button
                                     onClick={() => handleAdminSwitchMode('staff')}
-                                    className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all ${
-                                        selectedConv?.chatMode === 'staff' 
-                                            ? 'bg-white text-amber-700 shadow-sm' 
-                                            : 'text-gray-500 hover:text-gray-900'
-                                    }`}
+                                    className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all ${selectedConv?.chatMode === 'staff'
+                                        ? 'bg-white text-amber-700 shadow-sm'
+                                        : 'text-gray-500 hover:text-gray-900'
+                                        }`}
                                 >
                                     👤 Nhân viên tiếp quản
                                 </button>
                             </div>
                         </div>
-                        
-                        <div 
+
+                        <div
                             className="flex-1 p-4 overflow-y-auto flex flex-col gap-3 relative"
                             onScroll={handleScroll}
                             ref={chatBodyRef}
                         >
                             {loadingMore && <div className="text-center text-xs text-gray-400">Đang tải tin cũ...</div>}
-                            
+
                             {messages.map((msg, idx) => {
                                 const isAi = msg.senderType === 'admin' && msg.senderId === 0;
                                 const isAdmin = msg.senderType === 'admin' && msg.senderId !== 0;
@@ -406,20 +400,19 @@ const ChatManagement: React.FC = () => {
                                 if (msg.messageType === 'product' && msg.productData) {
                                     const prod = msg.productData;
                                     return (
-                                        <div 
-                                            key={idx} 
-                                            className={`max-w-[70%] rounded-2xl p-3 shadow-xs border ${
-                                                isAdmin
-                                                    ? 'bg-blue-600 text-white self-end rounded-br-none border-blue-500' 
-                                                    : 'bg-white text-gray-800 border-gray-200 self-start rounded-bl-none'
-                                            }`}
+                                        <div
+                                            key={idx}
+                                            className={`max-w-[70%] rounded-2xl p-3 shadow-xs border ${isAdmin
+                                                ? 'bg-blue-600 text-white self-end rounded-br-none border-blue-500'
+                                                : 'bg-white text-gray-800 border-gray-200 self-start rounded-bl-none'
+                                                }`}
                                         >
                                             <div className="text-[10px] uppercase font-bold tracking-wider mb-1.5 opacity-80">
                                                 {isAdmin ? '🛍️ Bạn đã gửi sản phẩm tư vấn' : '🛍️ Khách gửi sản phẩm'}
                                             </div>
                                             <div className="flex gap-3 items-center bg-white p-2.5 rounded-xl border border-gray-200 text-gray-800">
-                                                <img 
-                                                    src={prod.image} 
+                                                <img
+                                                    src={prod.image}
                                                     alt={prod.name}
                                                     className="w-16 h-16 object-cover rounded-lg border border-gray-200 flex-shrink-0"
                                                     onError={(e) => {
@@ -431,7 +424,7 @@ const ChatManagement: React.FC = () => {
                                                     <div className="text-sm font-extrabold text-red-600 mt-1">
                                                         {Number(prod.price) > 0 ? `${Number(prod.price).toLocaleString('vi-VN')}₫` : 'Liên hệ'}
                                                     </div>
-                                                    <a 
+                                                    <a
                                                         href={`/product/${prod.slug}`}
                                                         target="_blank"
                                                         rel="noreferrer"
@@ -449,15 +442,14 @@ const ChatManagement: React.FC = () => {
                                 }
 
                                 return (
-                                    <div 
-                                        key={idx} 
-                                        className={`max-w-[70%] p-3 rounded-2xl text-sm shadow-xs ${
-                                            isAdmin 
-                                                ? 'bg-blue-600 text-white self-end rounded-br-none' 
-                                                : isAi
-                                                    ? 'bg-emerald-50 text-emerald-950 border border-emerald-200 self-start rounded-bl-none'
-                                                    : 'bg-white text-gray-800 border border-gray-200 self-start rounded-bl-none'
-                                        }`}
+                                    <div
+                                        key={idx}
+                                        className={`max-w-[70%] p-3 rounded-2xl text-sm shadow-xs ${isAdmin
+                                            ? 'bg-blue-600 text-white self-end rounded-br-none'
+                                            : isAi
+                                                ? 'bg-emerald-50 text-emerald-950 border border-emerald-200 self-start rounded-bl-none'
+                                                : 'bg-white text-gray-800 border border-gray-200 self-start rounded-bl-none'
+                                            }`}
                                     >
                                         <div className="text-[10px] font-bold mb-1 opacity-75">
                                             {isAdmin ? 'Bạn (Quản trị viên)' : isAi ? '🤖 Trợ lý AI trả lời' : (selectedConv?.user?.name || 'Khách hàng')}
@@ -466,33 +458,32 @@ const ChatManagement: React.FC = () => {
                                     </div>
                                 );
                             })}
-                        <div ref={messagesEndRef} />
+                            <div ref={messagesEndRef} />
                         </div>
 
                         <div className="p-3 bg-white border-t border-gray-200 flex items-center gap-2">
                             <button
                                 type="button"
                                 onClick={() => setShowProductModal(prev => !prev)}
-                                className={`p-2.5 rounded-xl border transition-all flex items-center justify-center flex-shrink-0 ${
-                                    showProductModal
-                                        ? 'bg-blue-50 border-blue-400 text-blue-600'
-                                        : 'bg-gray-100 hover:bg-gray-200 text-gray-700 border-gray-200'
-                                }`}
+                                className={`p-2.5 rounded-xl border transition-all flex items-center justify-center flex-shrink-0 ${showProductModal
+                                    ? 'bg-blue-50 border-blue-400 text-blue-600'
+                                    : 'bg-gray-100 hover:bg-gray-200 text-gray-700 border-gray-200'
+                                    }`}
                                 title="Đính kèm sản phẩm tư vấn"
                             >
                                 <span className="text-base">🛍️</span>
                             </button>
 
-                            <input 
-                                type="text" 
+                            <input
+                                type="text"
                                 className="flex-1 border border-gray-300 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-blue-500 transition-colors bg-gray-50/50"
-                                placeholder="Nhập tin nhắn trả lời khách hàng..." 
+                                placeholder="Nhập tin nhắn trả lời khách hàng..."
                                 value={inputText}
                                 onChange={(e) => setInputText(e.target.value)}
                                 onKeyDown={(e) => e.key === 'Enter' && handleSend()}
                             />
 
-                            <button 
+                            <button
                                 onClick={handleSend}
                                 disabled={!inputText.trim()}
                                 className="bg-blue-600 hover:bg-blue-700 disabled:opacity-40 text-white rounded-xl p-2.5 w-11 h-11 flex items-center justify-center transition-all shadow-sm flex-shrink-0"
@@ -509,7 +500,7 @@ const ChatManagement: React.FC = () => {
                                         <span>🛍️</span>
                                         <span>Chọn sản phẩm để tư vấn cho khách hàng</span>
                                     </h3>
-                                    <button 
+                                    <button
                                         type="button"
                                         onClick={() => setShowProductModal(false)}
                                         className="text-gray-400 hover:text-gray-700 w-7 h-7 rounded-full hover:bg-gray-200 flex items-center justify-center font-bold text-lg"
@@ -519,7 +510,7 @@ const ChatManagement: React.FC = () => {
                                 </div>
 
                                 <div className="p-2.5 border-b border-gray-100 bg-white">
-                                    <input 
+                                    <input
                                         type="text"
                                         value={productSearch}
                                         onChange={(e) => setProductSearch(e.target.value)}
@@ -543,13 +534,13 @@ const ChatManagement: React.FC = () => {
                                     {!loadingProducts && productList.map((p) => {
                                         const { minPrice, image } = extractProductDetails(p);
                                         return (
-                                            <div 
-                                                key={p.productId} 
+                                            <div
+                                                key={p.productId}
                                                 className="py-2.5 flex items-center justify-between gap-3 hover:bg-gray-50 rounded-xl px-2 transition-colors"
                                             >
-                                                <img 
-                                                    src={image} 
-                                                    alt={p.name} 
+                                                <img
+                                                    src={image}
+                                                    alt={p.name}
                                                     className="w-14 h-14 object-cover rounded-lg border border-gray-200 flex-shrink-0"
                                                     onError={(e) => {
                                                         (e.target as HTMLImageElement).src = 'https://via.placeholder.com/60';

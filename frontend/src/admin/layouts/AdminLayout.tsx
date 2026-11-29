@@ -15,7 +15,7 @@ import {
     resetUnreadChat
 } from '../../redux/slices/adminNotificationSlice';
 
-const SOCKET_URL = import.meta.env.VITE_API_KEY || import.meta.env.VITE_API_URL || 'http://localhost:3000';
+const SOCKET_URL = import.meta.env.VITE_API_BASE_URL;
 
 const AdminLayout = () => {
     const location = useLocation();
@@ -52,8 +52,8 @@ const AdminLayout = () => {
 
             const formattedPrice = Number(order.totalPrice || 0).toLocaleString('vi-VN');
             toast.info(
-                <div 
-                    className="cursor-pointer" 
+                <div
+                    className="cursor-pointer"
                     onClick={() => navigate('/admin/orders')}
                 >
                     <div className="font-bold text-red-600 flex items-center gap-1.5">
@@ -94,7 +94,7 @@ const AdminLayout = () => {
 
                 const isStaffRequest = chat.chatMode === 'staff';
                 toast.info(
-                    <div 
+                    <div
                         className="cursor-pointer"
                         onClick={() => navigate('/admin/chat')}
                     >
@@ -138,4 +138,4 @@ const AdminLayout = () => {
     );
 };
 
-export default AdminLayout;
+export default AdminLayout;

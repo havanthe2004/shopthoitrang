@@ -3,7 +3,7 @@ import { AppDataSource } from "../config/data-source";
 import { Message } from "../models/Message";
 import { Product } from "../models/Product";
 
-const apiKey = process.env.GEMINI_API_KEY || "";
+const apiKey = process.env.GEMINI_API_KEY as string;
 const genAI = new GoogleGenerativeAI(apiKey);
 
 export class AiChatService {

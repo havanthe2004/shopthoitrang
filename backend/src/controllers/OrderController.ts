@@ -458,7 +458,7 @@ export class OrderController {
 
     static vnpayReturn = async (req: any, res: Response) => {
         try {
-            const clientUrl = process.env.CLIENT_URL || "http://localhost:5173";
+            const clientUrl = process.env.CLIENT_URL as string;
 
             if (!req.query || Object.keys(req.query).length === 0) {
                 return res.redirect(`${clientUrl}/cart`);
@@ -506,7 +506,7 @@ export class OrderController {
 
         } catch (error: any) {
             console.error("Lỗi vnpayReturn:", error);
-            const clientUrl = process.env.CLIENT_URL || "http://localhost:5173";
+            const clientUrl = process.env.CLIENT_URL as string;
             return res.redirect(
                 `${clientUrl}/order-success?status=failed&message=${encodeURIComponent(error.message || "Lỗi xử lý kết quả thanh toán")}`
             );
