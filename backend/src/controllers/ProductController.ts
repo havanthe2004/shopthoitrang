@@ -106,7 +106,19 @@ export class ProductController {
 
             query.skip(skip).take(limit);
 
-            const [products, total] = await query.getManyAndCount();
+            const [rawProducts, total] = await query.getManyAndCount();
+
+            const products = rawProducts.map((p: any) => {
+                if (p.colors) {
+                    p.colors = p.colors.filter((c: any) => c.isActive !== false);
+                }
+                if (p.variants) {
+                    p.variants = p.variants.filter((v: any) => 
+                        v.isActive !== false && (!v.color || v.color.isActive !== false)
+                    );
+                }
+                return p;
+            });
 
             return res.json({
                 data: products,
@@ -140,19 +152,27 @@ export class ProductController {
                 .leftJoinAndSelect("category.parent", "parentCategory")
                 .leftJoinAndSelect("product.brand", "brand")
                 .leftJoinAndSelect("product.fit", "fit")
-                .leftJoinAndSelect("product.variants", "variant")
+                .leftJoinAndSelect("product.variants", "variant", "variant.isActive = true")
                 .leftJoinAndSelect("variant.color", "variantColor")
-                .leftJoinAndSelect("product.colors", "color")
+                .leftJoinAndSelect("product.colors", "color", "color.isActive = true")
                 .leftJoinAndSelect("color.images", "image")
                 .where("product.slug = :slug", { slug: slugParam })
                 .andWhere("product.isActive = :isActive", { isActive: true })
                 .andWhere("category.isActive = :categoryActive", { categoryActive: true })
                 .andWhere(`(parentCategory.categoryId IS NULL OR parentCategory.isActive = true)`)
-                .andWhere("variant.isActive = true")
                 .getOne();
 
             if (!product) {
                 return res.status(404).json({ message: "Sản phẩm không tồn tại hoặc đã ngừng bán" });
+            }
+
+            if (product.colors) {
+                product.colors = product.colors.filter((c: any) => c.isActive !== false);
+            }
+            if (product.variants) {
+                product.variants = product.variants.filter((v: any) => 
+                    v.isActive !== false && (!v.color || v.color.isActive !== false)
+                );
             }
 
             return res.json(product);
@@ -196,7 +216,12 @@ export class ProductController {
 
             query.distinct(true);
 
-            const products = await query.getMany();
+            const rawProducts = await query.getMany();
+            const products = rawProducts.map((p: any) => {
+                if (p.colors) p.colors = p.colors.filter((c: any) => c.isActive !== false);
+                if (p.variants) p.variants = p.variants.filter((v: any) => v.isActive !== false && (!v.color || v.color.isActive !== false));
+                return p;
+            });
 
             return res.status(200).json({
                 success: true,
@@ -214,11 +239,16 @@ export class ProductController {
 
     static async getBestSellers(req: Request, res: Response) {
         try {
-            const products = await AppDataSource.getRepository(Product).find({
+            const rawProducts = await AppDataSource.getRepository(Product).find({
                 where: { isActive: true, sold: MoreThan(0) },
-                relations: ["colors", "colors.images", "variants"],
+                relations: ["colors", "colors.images", "variants", "variants.color"],
                 order: { sold: "DESC" },
                 take: 10
+            });
+            const products = rawProducts.map((p: any) => {
+                if (p.colors) p.colors = p.colors.filter((c: any) => c.isActive !== false);
+                if (p.variants) p.variants = p.variants.filter((v: any) => v.isActive !== false && (!v.color || v.color.isActive !== false));
+                return p;
             });
             return res.json(products);
         } catch (error) {

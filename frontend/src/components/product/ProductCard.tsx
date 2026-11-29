@@ -4,15 +4,16 @@ import { motion } from 'framer-motion';
 const ProductCard = ({ product }: { product: any }) => {
     const BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
-    const variants = product.variants || [];
+    const variants = (product.variants || []).filter((v: any) => v.isActive !== false && (!v.color || v.color.isActive !== false));
 
-    const allPrices = variants.map((v: any) => parseFloat(v.price));
+    const allPrices = variants.map((v: any) => parseFloat(v.price)).filter((p: number) => !isNaN(p));
 
     const minPrice = allPrices.length > 0 ? Math.min(...allPrices) : 0;
 
     const hasMultiplePrices = new Set(allPrices).size > 1;
 
-    const mainImage = product.colors?.[0]?.images?.[0]?.url;
+    const activeColors = (product.colors || []).filter((c: any) => c.isActive !== false);
+    const mainImage = activeColors[0]?.images?.[0]?.url || product.colors?.[0]?.images?.[0]?.url;
 
     return (
         <motion.div

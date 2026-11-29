@@ -39,7 +39,6 @@ export class AdminProductController {
       const categoryId = req.query.categoryId && req.query.categoryId !== ""
         ? Number(req.query.categoryId)
         : undefined;
-      console.log(categoryId)
       const isActiveParam = req.query.isActive;
       const isActive = isActiveParam === 'false' ? false : true;
 
@@ -69,7 +68,7 @@ export class AdminProductController {
         .leftJoinAndSelect("product.fit", "fit")
         .leftJoinAndSelect("product.colors", "color")
         .leftJoinAndSelect("color.images", "image")
-        .leftJoinAndSelect("product.variants", "variant")
+        .leftJoinAndSelect("product.variants", "variant", "variant.isActive = true")
         .whereInIds(ids)
         .orderBy("product.productId", "DESC")
         .getMany();
@@ -100,15 +99,6 @@ export class AdminProductController {
 
       if (!product) return res.status(404).json({ message: "Không tìm thấy sản phẩm" });
 
-      const orderItemRepo = AppDataSource.getRepository(OrderItem);
-
-
-      const variantsWithInfo = await Promise.all(product.variants.map(async (v) => {
-        const count = await orderItemRepo.count({ where: { variant: { productVariantId: v.productVariantId } } });
-        return { ...v, hasOrders: count > 0 };
-      }));
-
-      (product as any).variants = variantsWithInfo;
       return res.json(product);
     } catch (err) {
       return res.status(500).json({ message: "Lỗi hệ thống khi lấy chi tiết" });
@@ -124,8 +114,6 @@ export class AdminProductController {
     try {
       if (!req.body.data) throw new Error("Thiếu dữ liệu!");
       const { productData, colorsData } = JSON.parse(req.body.data);
-      console.log(productData)
-      console.log(colorsData)
       const files = req.files as Express.Multer.File[];
       const adminId = (req as any).admin.adminId;
 
@@ -220,6 +208,9 @@ export class AdminProductController {
       if (!productData.fitId) throw new Error("Vui lòng chọn form dáng sản phẩm!");
 
       if (!colorsData || colorsData.length === 0) throw new Error("Vui lòng thêm ít nhất một màu sắc!");
+      const activeColors = colorsData.filter((c: any) => c.isActive !== false);
+      if (activeColors.length === 0) throw new Error("Sản phẩm phải có ít nhất 1 nhóm màu đang hoạt động!");
+
       for (const colorItem of colorsData) {
         const oldImgsCount = colorItem.oldImages?.length || 0;
         const newImgsCount = colorItem.newImageIndices?.length || 0;
@@ -228,6 +219,12 @@ export class AdminProductController {
         }
         if (!colorItem.variants || colorItem.variants.length === 0) {
           throw new Error(`Màu [${colorItem.color}] phải có ít nhất 1 biến thể`);
+        }
+        if (colorItem.isActive !== false) {
+          const activeVariants = colorItem.variants.filter((v: any) => v.isActive !== false);
+          if (activeVariants.length === 0) {
+            throw new Error(`Màu [${colorItem.color}] phải có ít nhất 1 biến thể đang hoạt động!`);
+          }
         }
         for (const v of colorItem.variants) {
           if (!v.size?.trim()) throw new Error(`Vui lòng nhập Size cho màu [${colorItem.color}]`);
@@ -244,7 +241,6 @@ export class AdminProductController {
       const colorRepo = queryRunner.manager.getRepository(ProductColor);
       const variantRepo = queryRunner.manager.getRepository(ProductVariant);
       const imageRepo = queryRunner.manager.getRepository(ProductImage);
-      const orderItemRepo = queryRunner.manager.getRepository(OrderItem);
 
 
       const product = await productRepo.findOne({ where: { productId: Number(id) } });
@@ -259,6 +255,16 @@ export class AdminProductController {
         product.fit = productData.fitId ? ({ fitId: Number(productData.fitId) } as any) : null;
       }
       await productRepo.save(product);
+
+      // XÓA MỀM các nhóm màu bị quản trị viên gỡ bỏ khỏi sản phẩm
+      const dbColors = await colorRepo.find({ where: { product: { productId: Number(id) } } });
+      const incomingColorIds = colorsData.map((c: any) => c.productColorId).filter(Boolean);
+      for (const dbC of dbColors) {
+        if (!incomingColorIds.includes(dbC.productColorId)) {
+          await colorRepo.update(dbC.productColorId, { isActive: false });
+          await variantRepo.update({ color: { productColorId: dbC.productColorId } }, { isActive: false });
+        }
+      }
 
       for (const colorItem of colorsData) {
         let colorEntity: ProductColor;
@@ -307,33 +313,36 @@ export class AdminProductController {
 
 
         if (colorItem.variants) {
+          if (colorEntity.productColorId) {
+            const dbVariants = await variantRepo.find({
+              where: { color: { productColorId: colorEntity.productColorId } }
+            });
+            const incomingVariantIds = colorItem.variants
+              .map((v: any) => v.productVariantId)
+              .filter(Boolean);
+
+            for (const dbV of dbVariants) {
+              if (!incomingVariantIds.includes(dbV.productVariantId)) {
+                await variantRepo.update(dbV.productVariantId, { isActive: false });
+              }
+            }
+          }
+
           for (const v of colorItem.variants) {
             const skuCode = v.sku?.trim() || generateSku(product.productId, colorItem.color, v.size);
             if (v.productVariantId) {
-
-              const hasOrders = await orderItemRepo.count({
-                where: { variant: { productVariantId: v.productVariantId } }
+              await variantRepo.save({
+                productVariantId: v.productVariantId,
+                product: product,
+                color: colorEntity,
+                size: v.size,
+                price: Number(v.price),
+                costPrice: v.costPrice !== undefined ? Number(v.costPrice) : 0,
+                stock: Number(v.stock),
+                sku: skuCode,
+                isActive: v.isActive !== undefined ? Boolean(v.isActive) : true
               });
-
-              if (hasOrders > 0) {
-
-                await variantRepo.update(v.productVariantId, {
-                  price: v.price,
-                  costPrice: v.costPrice !== undefined ? Number(v.costPrice) : undefined,
-                  stock: v.stock,
-                  sku: skuCode,
-                  isActive: v.isActive
-                });
-              } else {
-
-                await variantRepo.save({
-                  ...v,
-                  sku: skuCode,
-                  costPrice: v.costPrice !== undefined ? Number(v.costPrice) : undefined
-                });
-              }
             } else {
-
               await variantRepo.save(variantRepo.create({
                 ...v,
                 product: product,
