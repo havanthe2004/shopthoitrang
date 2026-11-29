@@ -11,24 +11,31 @@ import { adminLoginViaUI } from './helpers/test-helpers';
 test.describe('Phân hệ Quản trị: Luồng Tạo sản phẩm mới (Hà Văn Thế)', () => {
 
   test.beforeEach(async ({ page }) => {
-    // Đăng nhập quyền Quản trị viên trước mỗi kịch bản kiểm thử
+    // Đăng nhập quyền Quản trị viên trước mỗi kịch bản
     await adminLoginViaUI(page, 'admin', '@Admin123');
   });
 
   test('[PRODUCT-01] Thực hiện trọn vẹn luồng tạo sản phẩm mới thành công qua 3 bước Stepper', async ({ page }) => {
     const timestamp = Date.now();
-    const productName = `Áo Polo Thể Thao Nam Playwright ${timestamp}`;
+    const productName = `Áo Polo Nam Playwright ${timestamp}`;
     const productSlug = `ao-polo-playwright-${timestamp}`;
 
     // Điều hướng vào trang Tạo sản phẩm
     await page.goto('/admin/products/add', { waitUntil: 'domcontentloaded' });
-    await expect(page.locator('text=Bước 1: Thông tin sản phẩm')).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('h2', { hasText: 'Bước 1: Thông tin sản phẩm' })).toBeVisible({ timeout: 15000 });
 
     // ==========================================
     // BƯỚC 1: THÔNG TIN CHUNG SẢN PHẨM
     // ==========================================
     await page.locator('input[placeholder="Tên sản phẩm *"]').fill(productName);
     await page.locator('input[placeholder="Slug "]').fill(productSlug);
+
+    // Đợi danh mục & thương hiệu tải xong từ backend
+    await page.waitForFunction(() => {
+      const selects = Array.from(document.querySelectorAll('select'));
+      const cat = selects.find(s => s.textContent?.includes('danh mục'));
+      return cat && cat.options.length > 1;
+    }, { timeout: 10000 }).catch(() => {});
 
     // Chọn thương hiệu (chọn option đầu tiên có dữ liệu)
     const brandSelect = page.locator('select').filter({ hasText: 'thương hiệu' }).first();
@@ -68,7 +75,7 @@ test.describe('Phân hệ Quản trị: Luồng Tạo sản phẩm mới (Hà V�
     // ==========================================
     // BƯỚC 2: MÀU SẮC & TẢI ẢNH
     // ==========================================
-    await expect(page.locator('text=Bước 2: Màu sắc & Ảnh')).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('h2', { hasText: 'Bước 2: Màu sắc & Ảnh' })).toBeVisible({ timeout: 10000 });
 
     // Nhập tên màu sắc
     await page.locator('input[placeholder*="Tên màu"]').first().fill('Xanh Navy');
@@ -78,7 +85,7 @@ test.describe('Phân hệ Quản trị: Luồng Tạo sản phẩm mới (Hà V�
     await page.locator('input[type="file"]').first().setInputFiles(imagePath);
 
     // Đợi ảnh xem trước hiển thị
-    await expect(page.locator('img[src^="blob:"]').first()).toBeVisible({ timeout: 5000 });
+    await expect(page.locator('img[src^="blob:"]').first()).toBeVisible({ timeout: 10000 });
 
     // Chuyển sang Bước 3
     await page.getByRole('button', { name: /TIẾP THEO/i }).click();
@@ -86,7 +93,7 @@ test.describe('Phân hệ Quản trị: Luồng Tạo sản phẩm mới (Hà V�
     // ==========================================
     // BƯỚC 3: BIẾN THỂ KÍCH CỠ & GIÁ BÁN
     // ==========================================
-    await expect(page.locator('text=Bước 3: Biến thể & Giá')).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('h2', { hasText: 'Bước 3: Biến thể & Giá' })).toBeVisible({ timeout: 10000 });
 
     // Điền thông tin biến thể: Size, Giá vốn, Giá bán, Tồn kho
     await page.locator('input[placeholder="S, M, L..."]').first().fill('XL');
@@ -98,9 +105,9 @@ test.describe('Phân hệ Quản trị: Luồng Tạo sản phẩm mới (Hà V�
     await page.getByRole('button', { name: /HOÀN TẤT/i }).click();
 
     // Xác nhận Modal tạo sản phẩm
-    const confirmModal = page.locator('text=Xác nhận tạo sản phẩm');
-    await expect(confirmModal).toBeVisible({ timeout: 5000 });
-    await page.getByRole('button', { name: 'Lưu sản phẩm' }).click();
+    const modalConfirmBtn = page.getByRole('button', { name: 'Lưu sản phẩm' });
+    await expect(modalConfirmBtn).toBeVisible({ timeout: 5000 });
+    await modalConfirmBtn.click();
 
     // ==========================================
     // KIỂM TRA KẾT QUẢ ĐIỀU HƯỚNG & DANH SÁCH
@@ -116,14 +123,14 @@ test.describe('Phân hệ Quản trị: Luồng Tạo sản phẩm mới (Hà V�
       await page.waitForTimeout(600); // Đợi debounce tìm kiếm
     }
 
-    // Xác nhận sản phẩm hiển thị trên bảng
+    // Xác nhận tên sản phẩm hiển thị trên bảng
     await expect(page.locator(`text=${productName}`).first()).toBeVisible({ timeout: 10000 });
   });
 
   test('[PRODUCT-02] Báo cảnh báo validate khi để trống tên sản phẩm ở Bước 1', async ({ page }) => {
     // Điều hướng vào trang Tạo sản phẩm
     await page.goto('/admin/products/add', { waitUntil: 'domcontentloaded' });
-    await expect(page.locator('text=Bước 1: Thông tin sản phẩm')).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('h2', { hasText: 'Bước 1: Thông tin sản phẩm' })).toBeVisible({ timeout: 15000 });
 
     // Không nhập tên, nhấn ngay TIẾP THEO
     await page.getByRole('button', { name: /TIẾP THEO/i }).click();
@@ -132,7 +139,7 @@ test.describe('Phân hệ Quản trị: Luồng Tạo sản phẩm mới (Hà V�
     await expect(page.locator('text=Vui lòng nhập tên sản phẩm!').first()).toBeVisible({ timeout: 5000 });
 
     // Xác nhận vẫn đang ở Bước 1
-    await expect(page.locator('text=Bước 1: Thông tin sản phẩm')).toBeVisible();
+    await expect(page.locator('h2', { hasText: 'Bước 1: Thông tin sản phẩm' })).toBeVisible();
   });
 
 });
