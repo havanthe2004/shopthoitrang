@@ -3,25 +3,21 @@ import { AppDataSource } from "../config/data-source";
 import { Banner } from "../models/Banner";
 import { WebsiteConfig } from "../models/WebsiteConfig";
 import { AdminLog } from "../models/AdminLog";
-import {Admin} from "../models/Admin"
 import fs from "fs";
 import path from "path";
-import { DataSource } from "typeorm";
 
 export class SystemConfigController {
 
-    // Helper để ghi log
     private static async saveLog(adminId: number, action: string) {
         const logRepo = AppDataSource.getRepository(AdminLog);
         await logRepo.save(logRepo.create({ admin: { adminId }, action }));
     }
 
-    // ================= WEBSITE CONFIG =================
 
     static async getWebsiteConfig(req: Request, res: Response) {
         try {
             const configRepo = AppDataSource.getRepository(WebsiteConfig);
-            const config = await configRepo.findOne({ where: {} }); // Lấy bản ghi đầu tiên
+            const config = await configRepo.findOne({ where: {} }); 
             return res.json(config || {});
         } catch (error) {
             return res.status(500).json({ message: "Lỗi lấy cấu hình" });
@@ -55,7 +51,6 @@ export class SystemConfigController {
         }
     }
 
-    // ================= BANNER MANAGEMENT =================
 
     static async getBanners(req: Request, res: Response) {
         try {
@@ -98,7 +93,6 @@ export class SystemConfigController {
             const banner = await bannerRepo.findOneBy({ bannerId: Number(id) });
             if (!banner) return res.status(404).json({ message: "Không tìm thấy banner" });
 
-            // Xóa file vật lý
             const filePath = path.join(process.cwd(), banner.imageUrl);
             if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
 

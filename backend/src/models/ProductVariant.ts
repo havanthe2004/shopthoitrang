@@ -6,7 +6,7 @@ import { Product } from "./Product";
 import { ProductColor } from "./ProductColor";
 
 @Entity("product_variants")
-@Unique(["product", "color", "size"]) // tránh trùng variant
+@Unique(["product", "color", "size"]) 
 export class ProductVariant {
     @PrimaryGeneratedColumn()
     productVariantId!: number;
@@ -22,6 +22,12 @@ export class ProductVariant {
 
     @Column("decimal", { precision: 12, scale: 2 })
     price!: number;
+
+    @Column("decimal", { precision: 12, scale: 2, default: 0 })
+    costPrice!: number;
+
+    @Column({ unique: true, nullable: true })
+    sku!: string;
 
     @Column()
     stock!: number;

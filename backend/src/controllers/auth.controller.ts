@@ -73,7 +73,7 @@ export class AuthController {
 
             const user = await userRepo.findOne({ where: { email } });
             if (!user) {
-                return res.status(401).json({ message: 'Emai hoặc mật khẩu không chính xác' });
+                return res.status(401).json({ message: 'Email hoặc mật khẩu không chính xác' });
             }
 
             if (!user.isActive) {
@@ -84,7 +84,7 @@ export class AuthController {
             }
             const isMatch = await bcrypt.compare(password, user.password);
             if (!isMatch) {
-                return res.status(401).json({ message: 'Emai hoặc mật khẩu không chính xác' });
+                return res.status(401).json({ message: 'Email hoặc mật khẩu không chính xác' });
             }
 
 

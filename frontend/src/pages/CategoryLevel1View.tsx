@@ -1,34 +1,20 @@
 import CategorySection from '../components/product/CategorySection';
 
 const CategoryLevel1View = ({ category }: { category: any }) => {
-    const BASE_URL = import.meta.env.VITE_API_KEY;
-
-    const buildImageUrl = (url: string) => {
-        if (!url) return '';
-        if (url.startsWith('http')) return url;
-        return `${BASE_URL}${url.startsWith('/') ? '' : '/'}${url}`;
-    };
-
     return (
-        <div className="animate-in fade-in duration-700 bg-transparent">
-            <div className="relative w-full h-[60vh]">
-                <img
-                    src={buildImageUrl(category.image)}
-                    className="w-full h-full object-cover opacity-50"
-                    alt={category.name}
-                />
-
-                <div className="absolute inset-0 flex flex-col items-center justify-center text-white text-center px-6">
-                    <h1 className="text-6xl md:text-8xl font-black uppercase tracking-[0.3em] mb-4 italic">
+        <div className="animate-in fade-in duration-500">
+            <div className="relative w-full py-14 md:py-20 bg-gradient-to-r from-neutral-950 via-neutral-900 to-neutral-950 text-white overflow-hidden shadow-inner">
+                <div className="max-w-7xl mx-auto px-6 text-center">
+                    <span className="text-[11px] font-black tracking-[0.25em] text-neutral-400 uppercase mb-3 inline-block">
+                        Danh Mục Thời Trang
+                    </span>
+                    <h1 className="text-3xl sm:text-5xl md:text-6xl font-black uppercase tracking-wider text-white drop-shadow-sm">
                         {category.name}
                     </h1>
-                    <p className="max-w-2xl text-lg italic opacity-80">
-                        {category.description}
-                    </p>
                 </div>
             </div>
 
-            <div className="py-10 bg-transparent">
+            <div className="bg-white">
                 {category.children?.map((sub: any) => (
                     <CategorySection
                         key={sub.categoryId}

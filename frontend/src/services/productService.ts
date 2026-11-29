@@ -1,40 +1,61 @@
 import api from './api';
-// Ảnh theo màu
 export interface ProductImage {
     productImageId: number;
     url: string;
 }
 
-// Màu
 export interface ProductColor {
     productColorId: number;
     color: string;
     images: ProductImage[];
 }
 
-// Variant (size + price)
 export interface ProductVariant {
     productVariantId: number;
     size: string;
     price: string;
+    costPrice?: number | string;
     stock: number;
     color: {
         color: string;
     };
 }
 
-// Product
+export interface Brand {
+    brandId: number;
+    name: string;
+    slug: string;
+    description?: string;
+    isActive?: boolean;
+}
+
+export interface Fit {
+    fitId: number;
+    name: string;
+    slug: string;
+    description?: string;
+    isActive?: boolean;
+}
+
 export interface Product {
     productId: number;
     name: string;
     slug: string;
+    brand?: Brand | null;
+    fit?: Fit | null;
+    material?: string;
+    gender?: 'men' | 'women' | 'unisex';
     description: string;
 
+    category?: {
+        categoryId: number;
+        name: string;
+        slug: string;
+    };
     variants: ProductVariant[];
     colors: ProductColor[];
 }
 
-// Pagination
 export interface Pagination {
     page: number;
     limit: number;
@@ -42,21 +63,21 @@ export interface Pagination {
     totalPages: number;
 }
 
-// Response list
 export interface ProductListResponse {
     data: Product[];
     pagination: Pagination;
 }
 
-// ==============================
-// QUERY PARAMS
-// ==============================
 export interface ProductQueryParams {
     category?: string;
     sort?: 'price-asc' | 'price-desc';
     minPrice?: number | string;
     maxPrice?: number | string;
     keyword?: string;
+    brand?: string;
+    material?: string;
+    fit?: string;
+    gender?: string;
     page?: number;
     limit?: number;
 }
@@ -66,9 +87,6 @@ export interface SearchResponse {
 }
 
 
-// ==============================
-// API: GET LIST PRODUCTS
-// ==============================
 export const getProductsAPI = async (
     params: ProductQueryParams = {}
 ): Promise<ProductListResponse> => {
@@ -81,9 +99,6 @@ export const searchAPI = async (searchKeyword: string): Promise<SearchResponse> 
     return response.data;
 };
 
-// ==============================
-// API: GET PRODUCT DETAIL
-// ==============================
 export const getProductBySlug = async (
     slug: string
 ): Promise<Product> => {
@@ -95,3 +110,13 @@ export const getBestSellersAPI = async() =>{
     const response = await api.get(`/products/best-sellers`);
     return response.data;
 }
+
+export const getBrandsAPI = async (): Promise<Brand[]> => {
+    const response = await api.get('/brands');
+    return response.data;
+};
+
+export const getFitsAPI = async (): Promise<Fit[]> => {
+    const response = await api.get('/fits');
+    return response.data;
+};

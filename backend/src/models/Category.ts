@@ -13,13 +13,7 @@ export class Category {
     slug!: string;
 
     @Column({ default: 0 })
-    sortOrder!: number
-
-    @Column()
-    description!: string;
-
-    @Column({ nullable: true })
-    image!: string;
+    sortOrder!: number;
 
     @Column({ default: true })
     isActive!: boolean;

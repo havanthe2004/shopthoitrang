@@ -3,7 +3,7 @@ import { AppDataSource } from "../config/data-source";
 import { Category } from "../models/Category";
 import { AdminLog } from "../models/AdminLog";
 import { createSlug } from "../utils/slugify";
-import { Like, IsNull } from "typeorm";
+import { IsNull } from "typeorm";
 
 export class AdminCategoryController {
 
@@ -95,7 +95,7 @@ export class AdminCategoryController {
 
     static createCategory = async (req: Request, res: Response) => {
         try {
-            const { name, description, image, parentId, sortOrder } = req.body;
+            const { name, parentId, sortOrder } = req.body;
 
             const adminId = (req as any).admin.adminId;
 
@@ -111,7 +111,7 @@ export class AdminCategoryController {
             }
 
             const newCategory = categoryRepo.create({
-                name, slug, description, image, sortOrder: sortOrder || 0
+                name, slug, sortOrder: sortOrder || 0
             });
 
 
@@ -145,13 +145,21 @@ export class AdminCategoryController {
     static updateCategory = async (req: Request, res: Response) => {
         try {
             const categoryId = parseInt(req.params.id as string);
-            const { name, description, image, parentId, sortOrder } = req.body;
+            const { name, parentId, sortOrder } = req.body;
             const adminId = (req as any).admin.adminId;
 
             const categoryRepo = AppDataSource.getRepository(Category);
-            const category = await categoryRepo.findOne({ where: { categoryId } });
+            const category = await categoryRepo.findOne({ where: { categoryId }, relations: ["parent"] });
             if (!category) return res.status(404).json({ message: "Không tìm thấy danh mục" });
+            console.log(category);
+            if (parentId !== undefined) {
+                const currentParentId = category.parent ? category.parent.categoryId : null;
+                const newParentId = (parentId === null || parentId === "") ? null : Number(parentId);
 
+                if (currentParentId !== newParentId) {
+                    return res.status(400).json({ message: "Không được phép thay đổi cấp độ của danh mục" });
+                }
+            }
 
             if (name && name !== category.name) {
                 category.name = name;
@@ -163,24 +171,7 @@ export class AdminCategoryController {
                 }
             }
 
-            category.description = description !== undefined ? description : category.description;
-            category.image = image !== undefined ? image : category.image;
             category.sortOrder = sortOrder !== undefined ? sortOrder : category.sortOrder;
-
-
-            if (parentId !== undefined) {
-                if (parentId === null || parentId === "") {
-                    category.parent = null;
-                } else {
-                    if (Number(parentId) === categoryId) return res.status(400).json({ message: "Không thể chọn chính nó làm cha" });
-
-                    const parentCat = await categoryRepo.findOne({ where: { categoryId: Number(parentId) }, relations: ["parent"] });
-                    if (!parentCat) return res.status(404).json({ message: "Danh mục cha không tồn tại" });
-                    if (parentCat.parent) return res.status(400).json({ message: "Chỉ hỗ trợ danh mục tối đa 2 cấp" });
-
-                    category.parent = parentCat;
-                }
-            }
 
             await categoryRepo.save(category);
             await this.logAction(adminId, `Cập nhật danh mục ID: ${categoryId}`);

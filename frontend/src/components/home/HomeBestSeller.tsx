@@ -8,7 +8,6 @@ import 'swiper/css/pagination';
 const HomeBestSeller = ({ products }: { products: any[] }) => {
     return (
         <section className="py-24 relative overflow-hidden bg-slate-50">
-            {/* Decorative background shapes */}
             <div className="absolute top-0 left-0 w-full h-full overflow-hidden pointer-events-none">
                 <div className="absolute top-[-10%] left-[-5%] w-96 h-96 bg-purple-300/30 rounded-full mix-blend-multiply filter blur-3xl opacity-70 animate-blob"></div>
                 <div className="absolute top-[20%] right-[-5%] w-96 h-96 bg-pink-300/30 rounded-full mix-blend-multiply filter blur-3xl opacity-70 animate-blob animation-delay-2000"></div>
@@ -16,7 +15,6 @@ const HomeBestSeller = ({ products }: { products: any[] }) => {
             </div>
 
             <div className="max-w-7xl mx-auto px-6 relative z-10">
-                {/* Header Section */}
                 <div className="mb-16 text-center relative">
 
                     <h2 className="text-4xl md:text-5xl lg:text-6xl font-black uppercase tracking-tight text-slate-900 drop-shadow-sm pb-2">
@@ -26,7 +24,6 @@ const HomeBestSeller = ({ products }: { products: any[] }) => {
                     <div className="flex items-center justify-center gap-4 mt-4">
                         <div className="h-[2px] w-12 md:w-24 bg-gradient-to-r from-transparent to-purple-500 rounded-full"></div>
                         <p className="text-slate-800 text-xs md:text-sm font-bold tracking-[0.2em] uppercase">
-                            {/* Xu Hướng Thời Trang Nổi Bật */}
                         </p>
                         <div className="h-[2px] w-12 md:w-24 bg-gradient-to-l from-transparent to-pink-500 rounded-full"></div>
                     </div>

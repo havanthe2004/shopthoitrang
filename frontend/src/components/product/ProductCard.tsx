@@ -6,13 +6,10 @@ const ProductCard = ({ product }: { product: any }) => {
 
     const variants = product.variants || [];
 
-    // Tạo mảng chứa tất cả giá 
     const allPrices = variants.map((v: any) => parseFloat(v.price));
 
-    // Tìm giá nhỏ nhất
     const minPrice = allPrices.length > 0 ? Math.min(...allPrices) : 0;
 
-    // Kiểm tra xem có nhiều mức giá khác nhau không để hiện chữ "Từ"
     const hasMultiplePrices = new Set(allPrices).size > 1;
 
     const mainImage = product.colors?.[0]?.images?.[0]?.url;

@@ -9,6 +9,20 @@ import { ProductImage } from "../models/ProductImage";
 import { AdminLog } from "../models/AdminLog";
 import { OrderItem } from "../models/OrderItem";
 
+const generateSku = (productId: number, colorName: string, size: string): string => {
+  const cleanColor = (colorName || "COLOR")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-zA-Z0-9]/g, "")
+    .toUpperCase();
+  const cleanSize = (size || "FREE")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-zA-Z0-9]/g, "")
+    .toUpperCase();
+  return `SP${productId}-${cleanColor || "CL"}-${cleanSize || "SZ"}`;
+};
+
 export class AdminProductController {
 
 
@@ -51,6 +65,8 @@ export class AdminProductController {
 
       const products = await productRepo.createQueryBuilder("product")
         .leftJoinAndSelect("product.category", "category")
+        .leftJoinAndSelect("product.brand", "brand")
+        .leftJoinAndSelect("product.fit", "fit")
         .leftJoinAndSelect("product.colors", "color")
         .leftJoinAndSelect("color.images", "image")
         .leftJoinAndSelect("product.variants", "variant")
@@ -79,7 +95,7 @@ export class AdminProductController {
       const { id } = req.params;
       const product = await AppDataSource.getRepository(Product).findOne({
         where: { productId: Number(id) },
-        relations: ["category", "colors", "colors.images", "variants", "variants.color"],
+        relations: ["category", "brand", "fit", "colors", "colors.images", "variants", "variants.color"],
       });
 
       if (!product) return res.status(404).json({ message: "Không tìm thấy sản phẩm" });
@@ -113,10 +129,35 @@ export class AdminProductController {
       const files = req.files as Express.Multer.File[];
       const adminId = (req as any).admin.adminId;
 
-      // 1. Lưu Product
+      if (!productData.name?.trim()) throw new Error("Tên sản phẩm không được để trống!");
+      if (!productData.categoryId) throw new Error("Vui lòng chọn danh mục sản phẩm!");
+      if (!productData.brandId) throw new Error("Vui lòng chọn thương hiệu sản phẩm!");
+      if (!productData.fitId) throw new Error("Vui lòng chọn form dáng sản phẩm!");
+
+      if (!colorsData || colorsData.length === 0) throw new Error("Vui lòng thêm ít nhất một màu sắc!");
+      for (const colorItem of colorsData) {
+        if (!colorItem.imageIndices || colorItem.imageIndices.length === 0) {
+          throw new Error(`Màu [${colorItem.color || 'này'}] phải có ít nhất 1 hình ảnh! Không được để trống ảnh.`);
+        }
+        if (!colorItem.variants || colorItem.variants.length === 0) {
+          throw new Error(`Màu [${colorItem.color}] phải có ít nhất 1 biến thể`);
+        }
+        for (const v of colorItem.variants) {
+          if (!v.size?.trim()) throw new Error(`Vui lòng nhập Size cho màu [${colorItem.color}]`);
+          if (v.price === undefined || Number(v.price) <= 0) {
+            throw new Error(`Giá bán của màu [${colorItem.color}] - size [${v.size}] phải lớn hơn 0`);
+          }
+          if (v.costPrice === undefined || Number(v.costPrice) <= 0) {
+            throw new Error(`Giá vốn của màu [${colorItem.color}] - size [${v.size}] phải lớn hơn 0`);
+          }
+        }
+      }
+
       const savedProduct = await queryRunner.manager.save(Product, {
         ...productData,
         category: { categoryId: productData.categoryId },
+        brand: productData.brandId ? ({ brandId: Number(productData.brandId) } as any) : null,
+        fit: productData.fitId ? ({ fitId: Number(productData.fitId) } as any) : null,
         isActive: true
       });
 
@@ -129,10 +170,13 @@ export class AdminProductController {
         });
 
         for (const v of colorItem.variants) {
+          const skuCode = v.sku?.trim() || generateSku(savedProduct.productId, colorItem.color, v.size);
           await queryRunner.manager.save(ProductVariant, {
             ...v,
             product: savedProduct,
             color: savedColor,
+            sku: skuCode,
+            costPrice: Number(v.costPrice) || 0,
             isActive: true
           });
         }
@@ -170,6 +214,32 @@ export class AdminProductController {
       const files = req.files as Express.Multer.File[];
       const adminId = (req as any).admin.adminId;
 
+      if (!productData.name?.trim()) throw new Error("Tên sản phẩm không được để trống!");
+      if (!productData.categoryId) throw new Error("Vui lòng chọn danh mục sản phẩm!");
+      if (!productData.brandId) throw new Error("Vui lòng chọn thương hiệu sản phẩm!");
+      if (!productData.fitId) throw new Error("Vui lòng chọn form dáng sản phẩm!");
+
+      if (!colorsData || colorsData.length === 0) throw new Error("Vui lòng thêm ít nhất một màu sắc!");
+      for (const colorItem of colorsData) {
+        const oldImgsCount = colorItem.oldImages?.length || 0;
+        const newImgsCount = colorItem.newImageIndices?.length || 0;
+        if (oldImgsCount + newImgsCount === 0) {
+          throw new Error(`Màu [${colorItem.color || 'này'}] phải có ít nhất 1 hình ảnh! Không được xóa hết toàn bộ ảnh.`);
+        }
+        if (!colorItem.variants || colorItem.variants.length === 0) {
+          throw new Error(`Màu [${colorItem.color}] phải có ít nhất 1 biến thể`);
+        }
+        for (const v of colorItem.variants) {
+          if (!v.size?.trim()) throw new Error(`Vui lòng nhập Size cho màu [${colorItem.color}]`);
+          if (v.price === undefined || Number(v.price) <= 0) {
+            throw new Error(`Giá bán của màu [${colorItem.color}] - size [${v.size}] phải lớn hơn 0`);
+          }
+          if (v.costPrice === undefined || Number(v.costPrice) <= 0) {
+            throw new Error(`Giá vốn của màu [${colorItem.color}] - size [${v.size}] phải lớn hơn 0`);
+          }
+        }
+      }
+
       const productRepo = queryRunner.manager.getRepository(Product);
       const colorRepo = queryRunner.manager.getRepository(ProductColor);
       const variantRepo = queryRunner.manager.getRepository(ProductVariant);
@@ -182,6 +252,12 @@ export class AdminProductController {
 
       Object.assign(product, productData);
       if (productData.categoryId) product.category = { categoryId: Number(productData.categoryId) } as any;
+      if (productData.brandId !== undefined) {
+        product.brand = productData.brandId ? ({ brandId: Number(productData.brandId) } as any) : null;
+      }
+      if (productData.fitId !== undefined) {
+        product.fit = productData.fitId ? ({ fitId: Number(productData.fitId) } as any) : null;
+      }
       await productRepo.save(product);
 
       for (const colorItem of colorsData) {
@@ -232,6 +308,7 @@ export class AdminProductController {
 
         if (colorItem.variants) {
           for (const v of colorItem.variants) {
+            const skuCode = v.sku?.trim() || generateSku(product.productId, colorItem.color, v.size);
             if (v.productVariantId) {
 
               const hasOrders = await orderItemRepo.count({
@@ -242,12 +319,18 @@ export class AdminProductController {
 
                 await variantRepo.update(v.productVariantId, {
                   price: v.price,
+                  costPrice: v.costPrice !== undefined ? Number(v.costPrice) : undefined,
                   stock: v.stock,
+                  sku: skuCode,
                   isActive: v.isActive
                 });
               } else {
 
-                await variantRepo.save(v);
+                await variantRepo.save({
+                  ...v,
+                  sku: skuCode,
+                  costPrice: v.costPrice !== undefined ? Number(v.costPrice) : undefined
+                });
               }
             } else {
 
@@ -255,6 +338,8 @@ export class AdminProductController {
                 ...v,
                 product: product,
                 color: colorEntity,
+                sku: skuCode,
+                costPrice: Number(v.costPrice) || 0,
                 isActive: true
               }));
             }

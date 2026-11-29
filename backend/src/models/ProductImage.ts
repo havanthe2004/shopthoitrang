@@ -12,11 +12,6 @@ export class ProductImage {
     @Column()
     url!: string;
 
-    // ✅ ảnh thuộc về màu
     @ManyToOne(() => ProductColor, c => c.images, { onDelete: "CASCADE" })
     color!: ProductColor;
-
-    // optional
-    @Column({ default: false })
-    isThumbnail!: boolean;
 }

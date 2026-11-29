@@ -11,7 +11,6 @@ interface PostItem {
     category?: string;
 }
 
-// Dữ liệu mẫu dự phòng khi database chưa có bài viết
 const FALLBACK_POSTS: PostItem[] = [
     {
         postId: 101,
@@ -42,14 +41,12 @@ const FALLBACK_POSTS: PostItem[] = [
 const HomeLatestNews = ({ posts }: { posts: any[] }) => {
     const displayPosts: PostItem[] = posts && posts.length > 0 ? posts.slice(0, 3) : FALLBACK_POSTS;
 
-    // Loại bỏ thẻ HTML nếu nội dung được nhập từ WYSIWYG Editor
     const cleanContent = (text: string) => {
         if (!text) return '';
         const clean = text.replace(/<[^>]*>?/gm, '').trim();
         return clean.length > 110 ? `${clean.substring(0, 110)}...` : clean;
     };
 
-    // Định dạng ngày đăng thân thiện
     const formatDate = (dateStr: string) => {
         try {
             const d = new Date(dateStr);
@@ -66,12 +63,10 @@ const HomeLatestNews = ({ posts }: { posts: any[] }) => {
 
     return (
         <section className="py-20 bg-gradient-to-b from-white to-slate-50 border-t border-slate-100 relative overflow-hidden">
-            {/* Họa tiết nền mờ trang nhã */}
             <div className="absolute top-0 right-1/4 w-96 h-96 bg-red-500/5 rounded-full blur-3xl pointer-events-none" />
             <div className="absolute bottom-0 left-1/4 w-96 h-96 bg-slate-400/5 rounded-full blur-3xl pointer-events-none" />
 
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-                {/* 1. SECTION HEADER (Phong cách Tạp chí Thời trang) */}
                 <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 sm:mb-14 gap-6">
                     <div>
                         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-50 border border-red-100 text-red-600 text-xs font-bold uppercase tracking-widest mb-3">
@@ -95,7 +90,6 @@ const HomeLatestNews = ({ posts }: { posts: any[] }) => {
                     </Link>
                 </div>
 
-                {/* 2. GRID 3 BÀI VIẾT BIÊN TẬP (Editorial Cards) */}
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
                     {displayPosts.map((post, index) => {
                         const imageSrc = post.image
@@ -110,7 +104,6 @@ const HomeLatestNews = ({ posts }: { posts: any[] }) => {
                                 key={post.postId || index}
                                 className="group flex flex-col bg-white rounded-3xl overflow-hidden border border-slate-100 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)] hover:shadow-[0_12px_30px_-6px_rgba(0,0,0,0.12)] hover:-translate-y-1.5 transition-all duration-500"
                             >
-                                {/* Ảnh bìa bài viết */}
                                 <Link
                                     to={`/post/${post.postId}`}
                                     className="relative block aspect-[16/10] overflow-hidden bg-slate-100"
@@ -123,18 +116,14 @@ const HomeLatestNews = ({ posts }: { posts: any[] }) => {
                                             (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?q=80&w=1000&auto=format&fit=crop';
                                         }}
                                     />
-                                    {/* Lớp gradient nhẹ trên ảnh */}
                                     <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent opacity-60 group-hover:opacity-40 transition-opacity" />
 
-                                    {/* Category Badge nổi */}
                                     <span className="absolute top-4 left-4 px-3 py-1 rounded-full bg-white/90 backdrop-blur-md text-[11px] font-black uppercase tracking-wider text-neutral-900 shadow-sm border border-white/50">
                                         {badgeText}
                                     </span>
                                 </Link>
 
-                                {/* Nội dung bài viết */}
                                 <div className="flex-1 flex flex-col p-6 sm:p-7">
-                                    {/* Metadata: Ngày đăng & Thời gian đọc */}
                                     <div className="flex items-center gap-4 text-xs text-slate-400 font-medium mb-3">
                                         <div className="flex items-center gap-1.5">
                                             <Calendar className="w-3.5 h-3.5 text-red-500" />
@@ -147,19 +136,16 @@ const HomeLatestNews = ({ posts }: { posts: any[] }) => {
                                         </div>
                                     </div>
 
-                                    {/* Tiêu đề bài viết */}
                                     <h3 className="text-lg sm:text-xl font-bold text-neutral-900 group-hover:text-red-600 transition-colors duration-300 line-clamp-2 leading-snug tracking-tight mb-3">
                                         <Link to={`/post/${post.postId}`}>
                                             {post.title}
                                         </Link>
                                     </h3>
 
-                                    {/* Tóm tắt ngắn gọn */}
                                     <p className="text-slate-500 text-xs sm:text-sm leading-relaxed line-clamp-2 mb-6 font-normal">
                                         {cleanContent(post.content)}
                                     </p>
 
-                                    {/* Nút đọc tiếp */}
                                     <div className="mt-auto pt-4 border-t border-slate-100 flex items-center justify-between">
                                         <Link
                                             to={`/post/${post.postId}`}

@@ -45,7 +45,6 @@ export class AdminProfileController {
                 logDetails.push("Cập nhật ảnh đại diện");
             }
 
-            // 2. Cập nhật thông tin cơ bản
             if (username && username !== admin.username) {
                 logDetails.push(`Đổi tên: ${admin.username} -> ${username}`);
                 admin.username = username;
@@ -55,7 +54,6 @@ export class AdminProfileController {
                 admin.phone = phone;
             }
 
-            // 3. Xử lý đổi mật khẩu
             if (newPassword) {
                 if (!oldPassword) return res.status(400).json({ message: "Cần nhập mật khẩu cũ để đổi mật khẩu mới" });
 
@@ -66,10 +64,8 @@ export class AdminProfileController {
                 logDetails.push("Thay đổi mật khẩu");
             }
 
-            // Lưu thay đổi
             await adminRepo.save(admin);
 
-            // 4. Ghi log vào bảng AdminLog
             if (logDetails.length > 0) {
                 const logRepo = AppDataSource.getRepository(AdminLog);
                 await logRepo.save(logRepo.create({

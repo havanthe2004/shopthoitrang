@@ -1,6 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import { useMemo } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
+import { useSelector, useDispatch } from 'react-redux';
+import type { RootState } from '../../redux/store';
+import { adminLogout } from '../../redux/slices/adminAuthSlice';
 import { adminAuthService } from '../services/adminAuthService';
+import { decodeAdminToken } from '../utils/adminTokenUtils';
 import {
     FaChartPie, FaList, FaBoxOpen, FaWarehouse,
     FaClipboardList, FaRegNewspaper, FaUsers,
@@ -9,16 +13,17 @@ import {
 
 const Sidebar = () => {
     const navigate = useNavigate();
-    const [currentRole, setCurrentRole] = useState<string>('staff');
-    useEffect(() => {
-        const adminInfoStr = localStorage.getItem('adminInfo');
-        if (adminInfoStr) {
-            const adminInfo = JSON.parse(adminInfoStr);
-            setCurrentRole(adminInfo.role);
-        }
-    }, []);
+    const dispatch = useDispatch();
+    const { currentAdmin, adminToken } = useSelector((state: RootState) => state.adminAuth);
+    const { pendingOrdersCount, unreadChatCount } = useSelector((state: RootState) => state.adminNotification);
 
-    // Cấu hình Menu và Phân quyền
+    const currentRole = useMemo(() => {
+        if (currentAdmin?.role) return currentAdmin.role;
+        const token = adminToken || (typeof window !== 'undefined' ? localStorage.getItem('adminAccessToken') : null);
+        const payload = decodeAdminToken(token);
+        return payload?.role || 'staff';
+    }, [currentAdmin?.role, adminToken]);
+
     const menuItems = [
         { title: 'Tổng quan', path: '/admin/dashboard', icon: <FaChartPie />, roles: ['admin', 'manager'] },
         { title: 'Quản lý danh mục', path: '/admin/categories', icon: <FaList />, roles: ['admin', 'manager'] },
@@ -36,7 +41,6 @@ const Sidebar = () => {
         { title: 'Thông tin cá nhân', path: '/admin/profile', icon: <FaUserCircle />, roles: ['admin', 'manager', 'staff'] },
     ];
 
-    // Hàm lọc menu dựa trên role hiện tại
     const filterMenuByRole = (items: any[]) => {
         return items.filter(item => item.roles.includes(currentRole));
     };
@@ -45,23 +49,15 @@ const Sidebar = () => {
     const handleLogout = async () => {
         if (window.confirm("Bạn có chắc chắn muốn đăng xuất khỏi hệ thống quản trị?")) {
             try {
-                // Lấy refresh token hiện tại
                 const refreshToken = localStorage.getItem('adminRefreshToken');
 
                 if (refreshToken) {
-                    // Gọi API để Backend xóa token này trong Database
                     await adminAuthService.adminLogoutAPI(refreshToken);
                 }
             } catch (error) {
                 console.error("Lỗi khi đăng xuất backend:", error);
-                // Dù lỗi mạng hay lỗi gì thì vẫn cứ tiếp tục xóa local để cho user thoát ra
             } finally {
-                // Xóa sạch dữ liệu trong Local Storage
-                localStorage.removeItem('adminAccessToken');
-                localStorage.removeItem('adminRefreshToken');
-                localStorage.removeItem('adminInfo');
-
-                // Chuyển hướng về trang đăng nhập
+                dispatch(adminLogout());
                 navigate('/admin/login');
             }
         }
@@ -75,7 +71,6 @@ const Sidebar = () => {
 
             <div className="flex-1 overflow-y-auto py-4">
                 <ul className="space-y-1">
-                    {/* Render menu chính đã được lọc theo quyền */}
                     {filterMenuByRole(menuItems).map((item, index) => (
                         <li key={index}>
                             <NavLink
@@ -86,7 +81,19 @@ const Sidebar = () => {
                                 `}
                             >
                                 <span className="text-lg">{item.icon}</span>
-                                {item.title}
+                                <span>{item.title}</span>
+
+                                {item.path === '/admin/orders' && pendingOrdersCount > 0 && (
+                                    <span className="ml-auto inline-flex items-center justify-center px-2 py-0.5 text-xs font-black leading-none text-white bg-red-600 rounded-full shadow-sm shadow-red-500/50 animate-pulse">
+                                        {pendingOrdersCount > 99 ? '99+' : pendingOrdersCount}
+                                    </span>
+                                )}
+
+                                {item.path === '/admin/chat' && unreadChatCount > 0 && (
+                                    <span className="ml-auto inline-flex items-center justify-center px-2 py-0.5 text-xs font-black leading-none text-white bg-emerald-600 rounded-full shadow-sm shadow-emerald-500/50 animate-pulse">
+                                        {unreadChatCount > 99 ? '99+' : unreadChatCount}
+                                    </span>
+                                )}
                             </NavLink>
                         </li>
                     ))}
@@ -95,7 +102,6 @@ const Sidebar = () => {
                 <div className="my-4 border-t border-gray-300 mx-4 border-dashed"></div>
 
                 <ul className="space-y-1">
-                    {/* Render menu cài đặt đã được lọc theo quyền */}
                     {filterMenuByRole(settingItems).map((item, index) => (
                         <li key={index}>
                             <NavLink

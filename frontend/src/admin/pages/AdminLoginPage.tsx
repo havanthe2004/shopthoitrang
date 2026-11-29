@@ -4,6 +4,7 @@ import { toast } from 'react-toastify';
 import { adminAuthService } from '../services/adminAuthService';
 import { useDispatch } from 'react-redux';
 import { adminLoginSuccess } from '../../redux/slices/adminAuthSlice';
+import { decodeAdminToken } from '../utils/adminTokenUtils';
 
 const AdminLoginPage = () => {
     const [username, setUsername] = useState('');
@@ -17,6 +18,9 @@ const AdminLoginPage = () => {
         setLoading(true);
         try {
             const res = await adminAuthService.adminLoginAPI({ username, password });
+            const tokenPayload = decodeAdminToken(res.accessToken);
+            const role = tokenPayload?.role || 'staff';
+
             dispatch(adminLoginSuccess({
                 admin: res.adminInfo,
                 token: res.accessToken,
@@ -24,7 +28,11 @@ const AdminLoginPage = () => {
             }));
 
             toast.success("Đăng nhập quản trị thành công!");
-            navigate('/admin/dashboard'); 
+            if (role === 'staff') {
+                navigate('/admin/products');
+            } else {
+                navigate('/admin/dashboard');
+            } 
         } catch (error: any) {
             toast.error(error.response?.data?.message);
         } finally {
@@ -35,7 +43,6 @@ const AdminLoginPage = () => {
     return (
         <div
             className="min-h-screen flex items-center justify-center bg-cover bg-center "
-            // style={{ backgroundImage: "url('/background/admin-bg.jpg')" }} 
         >
             <div className="bg-white/90 backdrop-blur-md p-8 rounded-xl shadow-2xl w-full max-w-md border border-white/50">
                 <div className="text-center mb-8">

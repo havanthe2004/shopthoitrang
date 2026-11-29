@@ -2,9 +2,11 @@ import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { productService } from '../services/adminProductService';
 import { adminCategoryService } from '../services/adminCategoryService';
+import { getBrandsAPI, getFitsAPI, type Brand, type Fit } from '../../services/productService';
+import { toast } from 'react-toastify';
 import {
   Save, ArrowLeft, Plus, Trash2, Upload,
-  Package, Palette, Layers, ChevronDown, X, Loader2, Info, Eye, EyeOff
+  Package, Palette, Layers, ChevronDown, X, Loader2, Info, Eye, EyeOff, AlertCircle
 } from 'lucide-react';
 
 const EditProduct = () => {
@@ -13,26 +15,50 @@ const EditProduct = () => {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [categories, setCategories] = useState<any[]>([]);
+  const [brands, setBrands] = useState<Brand[]>([]);
+  const [fits, setFits] = useState<Fit[]>([]);
 
   const [productData, setProductData] = useState({
-    name: "", slug: "", description: "", categoryId: "", isActive: true
+    name: "", slug: "", brandId: "", material: "", fitId: "", gender: "unisex", description: "", categoryId: "", isActive: true
   });
 
-  // State colors chứa cả màu cũ (có ID) và màu mới (không có ID)
   const [colors, setColors] = useState<any[]>([]);
+
+  const [confirmModal, setConfirmModal] = useState<{
+    isOpen: boolean;
+    title: string;
+    message: string;
+    confirmText: string;
+    buttonColor: string;
+    action: () => Promise<void> | void;
+  }>({
+    isOpen: false,
+    title: '',
+    message: '',
+    confirmText: 'Xác nhận',
+    buttonColor: 'bg-indigo-600',
+    action: () => {}
+  });
 
   useEffect(() => {
     const initData = async () => {
       try {
-        const [prodRes, catRes] = await Promise.all([
+        const [prodRes, catRes, brandList, fitList] = await Promise.all([
           productService.getDetail(id!),
-          adminCategoryService.getLevel2Categories()
+          adminCategoryService.getLevel2Categories(),
+          getBrandsAPI(),
+          getFitsAPI()
         ]);
+
+        setBrands(brandList);
+        setFits(fitList);
 
         if (prodRes.data) {
           const p = prodRes.data;
           setProductData({
-            name: p.name, slug: p.slug, description: p.description,
+            name: p.name, slug: p.slug, brandId: p.brand?.brandId?.toString() || "",
+            material: p.material || "", fitId: p.fit?.fitId?.toString() || "", gender: p.gender || "unisex",
+            description: p.description,
             categoryId: p.category?.categoryId || "", isActive: p.isActive
           });
 
@@ -56,13 +82,12 @@ const EditProduct = () => {
     initData();
   }, [id]);
 
-  // --- HÀM THÊM MÀU MỚI ---
   const handleAddColor = () => {
     setColors([...colors, {
       color: "",
       hexCode: "#000000",
       isActive: true,
-      variants: [{ size: "", price: 0, stock: 0, isActive: true }],
+      variants: [{ size: "", costPrice: 0, price: 0, stock: 0, isActive: true }],
       oldImages: [],
       newImages: [],
       newPreviews: []
@@ -71,72 +96,130 @@ const EditProduct = () => {
 
   const handleAddVariant = (cIdx: number) => {
     const newColors = [...colors];
-    newColors[cIdx].variants.push({ size: "", price: 0, stock: 0, isActive: true });
+    newColors[cIdx].variants.push({ size: "", costPrice: 0, price: 0, stock: 0, isActive: true });
     setColors(newColors);
   };
 
   const handleFileChange = (cIdx: number, e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files) {
-      const files = Array.from(e.target.files);
+      const rawFiles = Array.from(e.target.files);
+      const validFiles = rawFiles.filter(f => f.type.startsWith('image/'));
+
+      if (validFiles.length < rawFiles.length) {
+        alert("Chỉ được phép chọn tệp hình ảnh (JPG, PNG, WEBP, GIF,...)! Các tệp khác đã bị loại bỏ.");
+      }
+
+      if (validFiles.length === 0) {
+        e.target.value = '';
+        return;
+      }
+
       const newColors = [...colors];
-      newColors[cIdx].newImages = [...newColors[cIdx].newImages, ...files];
-      newColors[cIdx].newPreviews = [...newColors[cIdx].newPreviews, ...files.map(f => URL.createObjectURL(f))];
+      newColors[cIdx].newImages = [...newColors[cIdx].newImages, ...validFiles];
+      newColors[cIdx].newPreviews = [...newColors[cIdx].newPreviews, ...validFiles.map(f => URL.createObjectURL(f))];
       setColors(newColors);
+      e.target.value = '';
     }
   };
 
-  const handleUpdate = async () => {
-    // 🔥 VALIDATE TRƯỚC
+  const validateForm = () => {
     if (!productData.name.trim()) {
-      return alert("Tên sản phẩm không được để trống");
+      toast.warn("Tên sản phẩm không được để trống");
+      return false;
     }
 
     if (!productData.slug.trim()) {
-      return alert("Slug không được để trống");
+      toast.warn("Slug không được để trống");
+      return false;
     }
 
     if (!productData.categoryId) {
-      return alert("Vui lòng chọn danh mục");
+      toast.warn("Vui lòng chọn danh mục");
+      return false;
+    }
+
+    if (!productData.brandId) {
+      toast.warn("Vui lòng chọn thương hiệu");
+      return false;
+    }
+
+    if (!productData.fitId) {
+      toast.warn("Vui lòng chọn form dáng");
+      return false;
     }
 
     if (colors.length === 0) {
-      return alert("Phải có ít nhất 1 màu");
+      toast.warn("Phải có ít nhất 1 màu");
+      return false;
     }
 
     for (let i = 0; i < colors.length; i++) {
       const c = colors[i];
 
       if (!c.color.trim()) {
-        return alert(`Màu thứ ${i + 1} chưa nhập tên`);
+        toast.warn(`Màu thứ ${i + 1} chưa nhập tên`);
+        return false;
       }
 
       if (!c.hexCode) {
-        return alert(`Màu ${c.color || i + 1} chưa có mã màu`);
+        toast.warn(`Màu ${c.color || i + 1} chưa có mã màu`);
+        return false;
+      }
+
+      const totalImages = (c.oldImages?.length || 0) + (c.newImages?.length || 0);
+      if (totalImages === 0) {
+        toast.warn(`Màu [${c.color || `Màu thứ ${i + 1}`}] chưa có hình ảnh. Mỗi màu phải có ít nhất 1 hình ảnh!`);
+        return false;
       }
 
       if (!c.variants || c.variants.length === 0) {
-        return alert(`Màu ${c.color} phải có ít nhất 1 biến thể`);
+        toast.warn(`Màu ${c.color} phải có ít nhất 1 biến thể`);
+        return false;
       }
 
       for (let j = 0; j < c.variants.length; j++) {
         const v = c.variants[j];
 
         if (!v.size.trim()) {
-          return alert(`Màu ${c.color} - biến thể ${j + 1} chưa có size`);
+          toast.warn(`Màu ${c.color} - biến thể ${j + 1} chưa có size`);
+          return false;
+        }
+
+        if (Number(v.costPrice) <= 0) {
+          toast.warn(`Màu ${c.color} - size ${v.size} phải có giá vốn > 0`);
+          return false;
         }
 
         if (v.price <= 0) {
-          return alert(`Màu ${c.color} - size ${v.size} phải có giá > 0`);
+          toast.warn(`Màu ${c.color} - size ${v.size} phải có giá bán > 0`);
+          return false;
         }
 
         if (v.stock < 0) {
-          return alert(`Màu ${c.color} - size ${v.size} tồn kho không hợp lệ`);
+          toast.warn(`Màu ${c.color} - size ${v.size} tồn kho không hợp lệ`);
+          return false;
         }
       }
     }
+    return true;
+  };
 
-    // 👉 nếu qua hết validate mới cho submit
+  const triggerUpdate = () => {
+    if (!validateForm()) return;
+
+    setConfirmModal({
+      isOpen: true,
+      title: "Xác nhận cập nhật sản phẩm",
+      message: `Bạn có chắc chắn muốn lưu các thay đổi cho sản phẩm "${productData.name}"? Dữ liệu mới sẽ được áp dụng trên toàn hệ thống.`,
+      confirmText: "Lưu thay đổi",
+      buttonColor: "bg-indigo-600 hover:bg-indigo-700",
+      action: executeUpdate
+    });
+  };
+
+  const executeUpdate = async () => {
     setSaving(true);
+    setConfirmModal(prev => ({ ...prev, isOpen: false }));
     try {
       const formData = new FormData();
       let allNewFiles: File[] = [];
@@ -160,13 +243,54 @@ const EditProduct = () => {
       allNewFiles.forEach(f => formData.append("files", f));
 
       await productService.updateFullProduct(id!, formData);
-      alert("Cập nhật thành công!");
+      toast.success("Cập nhật sản phẩm thành công!");
       navigate("/admin/products");
     } catch (err: any) {
-      alert("Lỗi: " + (err.response?.data?.message || "Lỗi hệ thống"));
+      toast.error("Lỗi: " + (err.response?.data?.message || "Lỗi hệ thống khi cập nhật"));
     } finally {
       setSaving(false);
     }
+  };
+
+  const triggerDeleteVariant = (cIdx: number, vIdx: number, size: string) => {
+    setConfirmModal({
+      isOpen: true,
+      title: "Xác nhận xóa biến thể",
+      message: `Bạn có chắc chắn muốn xóa biến thể size "${size || 'này'}"?`,
+      confirmText: "Xóa biến thể",
+      buttonColor: "bg-rose-600 hover:bg-rose-700",
+      action: () => {
+        const nc = [...colors];
+        nc[cIdx].variants.splice(vIdx, 1);
+        setColors(nc);
+        setConfirmModal(prev => ({ ...prev, isOpen: false }));
+        toast.info("Đã xóa biến thể khỏi danh sách");
+      }
+    });
+  };
+
+  const triggerDeleteOldImage = (cIdx: number, imgIdx: number) => {
+    const totalOld = colors[cIdx].oldImages?.length || 0;
+    const totalNew = colors[cIdx].newImages?.length || 0;
+    if (totalOld <= 1 && totalNew === 0) {
+      toast.warn("Mỗi màu sắc phải có ít nhất 1 hình ảnh! Bạn không thể xóa hết ảnh của màu này (vui lòng tải ảnh mới lên trước khi xóa ảnh cũ).");
+      return;
+    }
+
+    setConfirmModal({
+      isOpen: true,
+      title: "Xác nhận xóa ảnh",
+      message: "Bạn có chắc chắn muốn xóa hình ảnh này của sản phẩm không?",
+      confirmText: "Xóa ảnh",
+      buttonColor: "bg-rose-600 hover:bg-rose-700",
+      action: () => {
+        const nc = [...colors];
+        nc[cIdx].oldImages.splice(imgIdx, 1);
+        setColors(nc);
+        setConfirmModal(prev => ({ ...prev, isOpen: false }));
+        toast.info("Đã xóa ảnh");
+      }
+    });
   };
 
   if (loading) return (
@@ -178,7 +302,6 @@ const EditProduct = () => {
   return (
     <div className="min-h-screen bg-[#F1F5F9] py-10 px-4 text-slate-700">
       <div className="max-w-5xl mx-auto">
-        {/* Header bar */}
         <div className="flex items-center justify-between mb-8">
           <button onClick={() => navigate(-1)} className="flex items-center gap-2 text-slate-500 hover:text-slate-800 font-medium transition-colors">
             <ArrowLeft size={18} /> Danh sách
@@ -191,7 +314,7 @@ const EditProduct = () => {
               <Palette size={18} /> Thêm màu sắc
             </button>
             <button
-              onClick={handleUpdate}
+              onClick={triggerUpdate}
               disabled={saving}
               className="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-2.5 rounded-xl font-semibold shadow-sm disabled:opacity-50 transition-all active:scale-95"
             >
@@ -203,7 +326,6 @@ const EditProduct = () => {
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           <div className="lg:col-span-2 space-y-8">
-            {/* Thông tin cơ bản */}
             <section className="bg-white p-8 rounded-2xl shadow-sm border border-slate-200">
               <h2 className="text-lg font-semibold mb-6 flex items-center gap-2 text-slate-800">
                 <Package size={20} className="text-indigo-500" /> Thông tin chính
@@ -218,6 +340,44 @@ const EditProduct = () => {
                     <label className="text-[10px] font-bold text-slate-400 uppercase ml-1">Đường dẫn (Slug)</label>
                     <input type="text" className="w-full px-4 py-3 bg-slate-50 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500 border-none font-medium" value={productData.slug} onChange={e => setProductData({ ...productData, slug: e.target.value })} />
                   </div>
+                  <div className="space-y-1">
+                    <label className="text-[10px] font-bold text-slate-400 uppercase ml-1">Thương hiệu</label>
+                    <select
+                      className="w-full px-4 py-3 bg-slate-50 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500 border-none font-medium"
+                      value={productData.brandId}
+                      onChange={e => setProductData({ ...productData, brandId: e.target.value })}
+                    >
+                      <option value="">-- Chọn thương hiệu --</option>
+                      {brands.map((b) => (
+                        <option key={b.brandId} value={b.brandId}>{b.name}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[10px] font-bold text-slate-400 uppercase ml-1">Chất liệu</label>
+                    <input type="text" placeholder="VD: 100% Cotton, Linen..." className="w-full px-4 py-3 bg-slate-50 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500 border-none font-medium" value={productData.material} onChange={e => setProductData({ ...productData, material: e.target.value })} />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[10px] font-bold text-slate-400 uppercase ml-1">Form dáng</label>
+                    <select
+                      className="w-full px-4 py-3 bg-slate-50 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500 border-none font-medium"
+                      value={productData.fitId}
+                      onChange={e => setProductData({ ...productData, fitId: e.target.value })}
+                    >
+                      <option value="">-- Chọn form dáng --</option>
+                      {fits.map((f) => (
+                        <option key={f.fitId} value={f.fitId}>{f.name}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[10px] font-bold text-slate-400 uppercase ml-1">Giới tính</label>
+                    <select className="w-full px-4 py-3 bg-slate-50 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500 border-none font-medium" value={productData.gender} onChange={e => setProductData({ ...productData, gender: e.target.value })}>
+                      <option value="unisex">Unisex (Cả nam & nữ)</option>
+                      <option value="men">Nam</option>
+                      <option value="women">Nữ</option>
+                    </select>
+                  </div>
                 </div>
                 <div className="space-y-1">
                   <label className="text-[10px] font-bold text-slate-400 uppercase ml-1">Mô tả sản phẩm</label>
@@ -226,7 +386,6 @@ const EditProduct = () => {
               </div>
             </section>
 
-            {/* Màu sắc & Biến thể */}
             <div className="space-y-6">
               {colors.map((c, cIdx) => (
                 <section key={cIdx} className={`bg-white rounded-2xl shadow-sm border transition-all ${!c.isActive ? 'opacity-60 grayscale-[0.5]' : 'border-slate-200'}`}>
@@ -278,43 +437,54 @@ const EditProduct = () => {
                   </div>
 
                   <div className="p-6 space-y-8">
-                    {/* Quản lý ảnh */}
                     <div className="space-y-3">
                       <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Hình ảnh phiên bản</p>
                       <div className="flex flex-wrap gap-4">
-                        {/* Ảnh đã có trên Server */}
                         {c.oldImages.map((img: any, i: number) => (
                           <div key={`old-${i}`} className="relative w-24 h-24 group shadow-sm">
                             <img src={`http://localhost:3000/${img.url}`} className="w-full h-full object-cover rounded-xl border border-slate-100" />
-                            <button onClick={() => {
-                              const nc = [...colors];
-                              nc[cIdx].oldImages.splice(i, 1);
-                              setColors(nc);
-                            }} className="absolute -top-2 -right-2 bg-rose-500 text-white rounded-full p-1 shadow-md opacity-0 group-hover:opacity-100 transition-opacity"><X size={12} /></button>
+                            <button
+                              type="button"
+                              onClick={() => triggerDeleteOldImage(cIdx, i)}
+                              className="absolute -top-2 -right-2 bg-rose-500 text-white rounded-full p-1 shadow-md opacity-0 group-hover:opacity-100 transition-opacity"
+                              title="Xóa ảnh này"
+                            >
+                              <X size={12} />
+                            </button>
                           </div>
                         ))}
-                        {/* Xem trước ảnh mới chọn */}
                         {c.newPreviews.map((url: string, i: number) => (
                           <div key={`new-${i}`} className="relative w-24 h-24 group shadow-sm">
                             <img src={url} className="w-full h-full object-cover rounded-xl border-2 border-indigo-200" />
                             <div className="absolute top-1 left-1 bg-indigo-600 text-[8px] text-white px-1.5 py-0.5 rounded font-bold uppercase">Mới</div>
-                            <button onClick={() => {
-                              const nc = [...colors];
-                              nc[cIdx].newImages.splice(i, 1);
-                              nc[cIdx].newPreviews.splice(i, 1);
-                              setColors(nc);
-                            }} className="absolute -top-2 -right-2 bg-slate-800 text-white rounded-full p-1 shadow-md opacity-0 group-hover:opacity-100 transition-opacity"><X size={12} /></button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const totalOld = colors[cIdx].oldImages?.length || 0;
+                                const totalNew = colors[cIdx].newImages?.length || 0;
+                                if (totalOld === 0 && totalNew <= 1) {
+                                  toast.warn("Mỗi màu sắc phải có ít nhất 1 hình ảnh! Bạn không thể xóa hết ảnh của màu này.");
+                                  return;
+                                }
+                                const nc = [...colors];
+                                nc[cIdx].newImages.splice(i, 1);
+                                nc[cIdx].newPreviews.splice(i, 1);
+                                setColors(nc);
+                              }}
+                              className="absolute -top-2 -right-2 bg-slate-800 text-white rounded-full p-1 shadow-md opacity-0 group-hover:opacity-100 transition-opacity"
+                            >
+                              <X size={12} />
+                            </button>
                           </div>
                         ))}
                         <label className="w-24 h-24 border-2 border-dashed border-slate-200 rounded-xl flex flex-col items-center justify-center cursor-pointer hover:bg-slate-50 hover:border-indigo-300 transition-all text-slate-400 gap-1">
                           <Upload size={20} />
                           <span className="text-[9px] font-bold uppercase">Thêm ảnh</span>
-                          <input type="file" multiple className="hidden" onChange={e => handleFileChange(cIdx, e)} />
+                          <input type="file" multiple accept="image/*,image/jpeg,image/png,image/webp,image/gif" className="hidden" onChange={e => handleFileChange(cIdx, e)} />
                         </label>
                       </div>
                     </div>
 
-                    {/* Quản lý Size & Giá */}
                     <div className="space-y-4">
                       <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Kích thước & Kho hàng</p>
                       <div className="space-y-3">
@@ -328,6 +498,17 @@ const EditProduct = () => {
                                 className={`w-full px-3 py-2.5 rounded-lg border-none ring-1 ring-slate-200 outline-none text-sm font-bold ${v.hasOrders ? 'bg-slate-100 cursor-not-allowed text-slate-400' : 'bg-white focus:ring-2 focus:ring-indigo-500 shadow-sm'}`}
                                 value={v.size}
                                 onChange={e => { const nc = [...colors]; nc[cIdx].variants[vIdx].size = e.target.value; setColors(nc); }}
+                              />
+                            </div>
+                            <div className="flex-1">
+                              <p className="text-[10px] font-bold text-slate-400 uppercase mb-1.5 ml-1">Giá vốn</p>
+                              <input
+                                type="number"
+                                min={0}
+                                placeholder="VD: 100000"
+                                className="w-full px-3 py-2.5 rounded-lg border-none ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-500 outline-none text-sm font-bold text-slate-700 bg-white shadow-sm"
+                                value={v.costPrice || ''}
+                                onChange={e => { const nc = [...colors]; nc[cIdx].variants[vIdx].costPrice = Number(e.target.value); setColors(nc); }}
                               />
                             </div>
                             <div className="flex-1">
@@ -354,11 +535,14 @@ const EditProduct = () => {
                               </button>
 
                               {!v.hasOrders && (
-                                <button onClick={() => {
-                                  const nc = [...colors];
-                                  nc[cIdx].variants.splice(vIdx, 1);
-                                  setColors(nc);
-                                }} className="p-2.5 text-slate-300 hover:text-rose-500 hover:bg-rose-50 rounded-lg transition-colors"><Trash2 size={18} /></button>
+                                <button
+                                  type="button"
+                                  onClick={() => triggerDeleteVariant(cIdx, vIdx, v.size)}
+                                  className="p-2.5 text-slate-300 hover:text-rose-500 hover:bg-rose-50 rounded-lg transition-colors"
+                                  title="Xóa biến thể"
+                                >
+                                  <Trash2 size={18} />
+                                </button>
                               )}
                             </div>
                           </div>
@@ -374,7 +558,6 @@ const EditProduct = () => {
             </div>
           </div>
 
-          {/* Cột phải: Phân loại & Cảnh báo */}
           <div className="space-y-6">
             <section className="bg-white p-8 rounded-2xl shadow-sm border border-slate-200">
               <h3 className="font-semibold mb-4 flex items-center gap-2 text-slate-800"><Layers size={18} className="text-indigo-500" /> Phân loại</h3>
@@ -420,6 +603,46 @@ const EditProduct = () => {
           </div>
         </div>
       </div>
+
+      {confirmModal.isOpen && (
+        <div className="fixed inset-0 z-50 bg-neutral-900/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-200">
+          <div className="bg-white rounded-3xl shadow-2xl border border-gray-100 max-w-md w-full overflow-hidden p-6 space-y-5 animate-in zoom-in-95 duration-200">
+            <div className="flex items-start gap-4">
+              <div className="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center border border-indigo-100 flex-shrink-0">
+                <AlertCircle size={24} />
+              </div>
+              <div className="space-y-1">
+                <h3 className="text-base font-black text-gray-900">{confirmModal.title}</h3>
+                <p className="text-xs text-gray-600 leading-relaxed">{confirmModal.message}</p>
+              </div>
+            </div>
+            <div className="flex items-center justify-end gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => setConfirmModal(prev => ({ ...prev, isOpen: false }))}
+                className="px-4 py-2 rounded-xl border border-gray-200 text-gray-600 hover:bg-gray-50 text-xs font-bold transition cursor-pointer"
+              >
+                Hủy bỏ
+              </button>
+              <button
+                type="button"
+                onClick={confirmModal.action}
+                disabled={saving}
+                className={`px-5 py-2 text-white rounded-xl text-xs font-black shadow-md transition-all active:scale-95 cursor-pointer flex items-center gap-1.5 ${confirmModal.buttonColor} disabled:opacity-50`}
+              >
+                {saving ? (
+                  <>
+                    <Loader2 size={13} className="animate-spin" />
+                    <span>Đang lưu...</span>
+                  </>
+                ) : (
+                  <span>{confirmModal.confirmText}</span>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

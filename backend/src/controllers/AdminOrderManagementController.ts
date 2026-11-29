@@ -1,23 +1,37 @@
 import { Request, Response } from "express";
 import { AppDataSource } from "../config/data-source";
 import { Order } from "../models/Order";
+import { Product } from "../models/Product";
+import { ProductVariant } from "../models/ProductVariant";
 import { AdminLog } from "../models/AdminLog";
+import { notifyOrderStatusChanged } from "../socket/chat.socket";
 
 export class OrderManagementController {
+    static async getPendingOrdersCount(req: Request, res: Response) {
+        try {
+            const orderRepo = AppDataSource.getRepository(Order);
+            const count = await orderRepo.count({ where: { status: "pending" } });
+            return res.json({ count });
+        } catch (error) {
+            return res.status(500).json({ count: 0 });
+        }
+    }
+
     private static ORDER_FLOW: { [key: string]: string[] } = {
-        pending: ["approved", "cancelled"], // Chờ xác thực -> Xác thực hoặc Hủy
-        approved: ["shipping"],             // Xác thực -> Vận chuyển
-        shipping: ["completed", "returned"],// Vận chuyển -> Hoàn thành hoặc Trả hàng
-        completed: ["returned"],            // Hoàn thành -> Trả hàng (Đổi ý/Lỗi sau nhận)
-        cancelled: [],                      // Trạng thái cuối
-        returned: []                        // Trạng thái cuối
+        pending: ["approved", "cancelled"],                 
+        approved: ["shipping", "cancelled"],               
+        shipping: ["completed", "delivery_failed", "returned"], 
+        completed: ["returned"],                            
+        cancelled: [],                                      
+        delivery_failed: [],                                
+        returned: []                                        
     };
 
 
     private static PAYMENT_FLOW: { [key: string]: string[] } = {
         pending: ["paid"],
-        paid: ["refunded"], // Chỉ có thể hoàn tiền sau khi đã thu tiền
-        failed: ["pending"], // Cho phép thử thanh toán lại
+        paid: ["refunded"], 
+        failed: ["pending"], 
         refunded: []
     };
 
@@ -74,31 +88,87 @@ export class OrderManagementController {
     }
 
     static async updateOrderStatus(req: Request, res: Response) {
+        const queryRunner = AppDataSource.createQueryRunner();
+        await queryRunner.connect();
+        await queryRunner.startTransaction();
+
         try {
             const { id } = req.params;
-            const { newStatus } = req.body;
+            const { newStatus, cancelReason } = req.body;
             const adminId = (req as any).admin.adminId;
 
-            const orderRepo = AppDataSource.getRepository(Order);
-            const order = await orderRepo.findOneBy({ orderId: Number(id) });
-            if (!order) return res.status(404).json({ message: "Không tìm thấy đơn" });
+            const order = await queryRunner.manager.findOne(Order, {
+                where: { orderId: Number(id) },
+                relations: ["items", "items.variant", "items.variant.product"]
+            });
+            if (!order) {
+                await queryRunner.rollbackTransaction();
+                return res.status(404).json({ message: "Không tìm thấy đơn" });
+            }
 
-            // Kiểm tra quy tắc 1 chiều đơn hàng
-            if (!OrderManagementController.ORDER_FLOW[order.status].includes(newStatus)) {
+            if (!OrderManagementController.ORDER_FLOW[order.status]?.includes(newStatus)) {
+                await queryRunner.rollbackTransaction();
                 return res.status(400).json({ message: "Luồng đơn hàng không hợp lệ" });
+            }
+
+            if (newStatus === "returned") {
+                const diffTime = Math.abs(new Date().getTime() - new Date(order.createdAt).getTime());
+                const diffDays = diffTime / (1000 * 60 * 60 * 24);
+                if (diffDays > 7) {
+                    await queryRunner.rollbackTransaction();
+                    return res.status(400).json({
+                        message: "Đơn hàng đã đặt thành công quá 7 ngày, không thể hoàn trả theo chính sách của shop"
+                    });
+                }
             }
 
             const oldStatus = order.status;
             order.status = newStatus;
+
+            if (newStatus === "cancelled" || newStatus === "delivery_failed" || newStatus === "returned") {
+                if (order.items && order.items.length > 0) {
+                    for (const item of order.items) {
+                        if (item.variant) {
+                            item.variant.stock += item.quantity;
+                            await queryRunner.manager.save(ProductVariant, item.variant);
+
+                            if (item.variant.product) {
+                                item.variant.product.sold = Math.max(0, (item.variant.product.sold || 0) - item.quantity);
+                                await queryRunner.manager.save(Product, item.variant.product);
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (cancelReason) {
+                order.cancelReason = cancelReason;
+            }
+
             if (newStatus === "completed") {
                 order.paymentStatus = "paid";
             }
 
-            await orderRepo.save(order);
-            await OrderManagementController.saveLog(adminId, `Đơn #${id}: Trạng thái ${oldStatus} -> ${newStatus}`);
+            await queryRunner.manager.save(Order, order);
+            await queryRunner.commitTransaction();
+
+            const reasonText = cancelReason ? ` (Lý do: ${cancelReason})` : "";
+            await OrderManagementController.saveLog(adminId, `Đơn #${id}: Trạng thái ${oldStatus} -> ${newStatus}${reasonText}`);
+
+            notifyOrderStatusChanged({
+                orderId: Number(id),
+                status: newStatus,
+                oldStatus
+            });
 
             return res.json({ message: "Cập nhật đơn hàng thành công", order });
-        } catch (error) { return res.status(500).json({ message: "Lỗi server" }); }
+        } catch (error) {
+            await queryRunner.rollbackTransaction();
+            console.error("Update Order Status Error:", error);
+            return res.status(500).json({ message: "Lỗi server khi cập nhật trạng thái đơn hàng" });
+        } finally {
+            await queryRunner.release();
+        }
     }
 
     static async updatePaymentStatus(req: Request, res: Response) {

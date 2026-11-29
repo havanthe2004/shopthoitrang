@@ -26,9 +26,12 @@ export class CartController {
                 where: {
                     productVariantId,
                     isActive: true
-                }
+                },
+                relations: ["product", "color"]
             });
-            if (!variant) return res.status(404).json({ message: "Sản phẩm không tồn tại" });
+            if (!variant || !variant.product || !variant.product.isActive || (variant.color && !variant.color.isActive)) {
+                return res.status(404).json({ message: "Sản phẩm hiện không khả dụng hoặc đã ngừng kinh doanh" });
+            }
 
 
             let item = await cartItemRepo.findOne({
@@ -97,8 +100,12 @@ export class CartController {
             });
 
             const formatted = items.map(item => {
-                const color = item.variant.color;
+                const color = item.variant?.color;
                 const images = color?.images || [];
+                const isProductActive = item.variant?.product?.isActive ?? false;
+                const isColorActive = color ? color.isActive : true;
+                const isVariantActive = item.variant?.isActive ?? false;
+                const isAvailable = Boolean(isProductActive && isColorActive && isVariantActive);
 
                 return {
                     productVariantId: item.variant.productVariantId,
@@ -108,7 +115,8 @@ export class CartController {
                     color: color?.color || "",
                     size: item.variant.size,
                     quantity: item.quantity,
-                    stock: item.variant.stock
+                    stock: item.variant.stock,
+                    isAvailable
                 };
             });
 
@@ -131,31 +139,52 @@ export class CartController {
 
     static async updateQuantity(req: Request, res: Response) {
         try {
-            const { productVariantId, quantity } = req.body;
-            const userId = (req as any).user.id;
+            const variantId = parseInt(req.params.variantId as string, 10);
+            const { quantity } = req.body;
+            const userId = (req as any).user?.id || (req as any).user?.userId;
+            console.log((req as any).user);
+            if (isNaN(variantId) || variantId <= 0) {
+                return res.status(400).json({ message: "Mã biến thể sản phẩm không hợp lệ" });
+            }
 
-            if (quantity < 1) return res.status(400).json({ message: "Số lượng không hợp lệ" });
+            const parsedQuantity = parseInt(quantity, 10);
+            if (isNaN(parsedQuantity) || parsedQuantity < 1) {
+                return res.status(400).json({ message: "Số lượng phải là số nguyên lớn hơn hoặc bằng 1" });
+            }
 
             const cartItemRepo = AppDataSource.getRepository(CartItem);
-
 
             const item = await cartItemRepo.findOne({
                 where: {
                     cart: { user: { userId } },
-                    variant: { productVariantId }
+                    variant: { productVariantId: variantId }
                 },
                 relations: ["variant"]
             });
 
-            if (!item) return res.status(404).json({ message: "Không tìm thấy sản phẩm trong giỏ" });
-            if (quantity > item.variant.stock) {
-                return res.status(400).json({ message: `Sản phẩm này chỉ còn ${item.variant.stock} chiếc` });
+            if (!item) {
+                return res.status(404).json({ message: "Không tìm thấy sản phẩm trong giỏ hàng" });
             }
-            item.quantity = quantity;
+
+            if (parsedQuantity > item.variant.stock) {
+                return res.status(400).json({
+                    message: `Sản phẩm này chỉ còn ${item.variant.stock} chiếc trong kho`
+                });
+            }
+
+            item.quantity = parsedQuantity;
             await cartItemRepo.save(item);
 
-            return res.json({ message: "Cập nhật số lượng thành công" });
+            return res.status(200).json({
+                success: true,
+                message: "Cập nhật số lượng thành công",
+                data: {
+                    productVariantId: variantId,
+                    quantity: item.quantity
+                }
+            });
         } catch (error) {
+            console.error("Lỗi updateQuantity:", error);
             return res.status(500).json({ message: "Không thể cập nhật giỏ hàng vào lúc này. Vui lòng thử lại sau" });
         }
     }

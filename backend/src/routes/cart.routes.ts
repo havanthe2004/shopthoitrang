@@ -1,7 +1,6 @@
-// backend/src/routes/cartRoutes.ts
 import { Router } from "express";
 import { CartController } from "../controllers/CartController";
-import { verifyToken } from "../middlewares/auth.middleware"; // Quan trọng: Phải có để lấy req.user.id
+import { verifyToken } from "../middlewares/auth.middleware"; 
 
 const router = Router();
 

@@ -4,8 +4,8 @@ export const sendOtpEmail = async (email: string, otp: string) => {
     const transporter = nodemailer.createTransport({
         service: 'gmail',
         auth: {
-            user: process.env.EMAIL_USER, // Email gửi
-            pass: process.env.EMAIL_PASS, // Mật khẩu ứng dụng
+            user: process.env.EMAIL_USER, 
+            pass: process.env.EMAIL_PASS, 
         },
     });
 

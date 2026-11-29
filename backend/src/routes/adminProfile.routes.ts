@@ -5,10 +5,8 @@ import { uploadAdminAvatar } from "../config/uploaders";
 
 const router = Router();
 
-// Lấy thông tin cá nhân
 router.get("/me", verifyAdminToken, AdminProfileController.getMyProfile);
 
-// Cập nhật thông tin + upload avatar (trường 'avatar')
 router.put(
     "/update", 
     verifyAdminToken, 
