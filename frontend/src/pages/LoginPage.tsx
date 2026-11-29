@@ -113,7 +113,7 @@ const LoginPage = () => {
 
            
                 <div className="flex justify-end mb-6">
-                    <Link to="/forgot-password" size={13} className="text-[12px] text-gray-500 hover:text-red-600 hover:underline transition">
+                    <Link to="/forgot-password" className="text-[12px] text-gray-500 hover:text-red-600 hover:underline transition">
                         Quên mật khẩu?
                     </Link>
                 </div>

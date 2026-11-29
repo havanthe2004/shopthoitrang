@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
 import {
     Search,
@@ -14,7 +14,8 @@ import {
     Package,
     Phone,
     Sparkles,
-    Loader2
+    Loader2,
+    ArrowLeft
 } from 'lucide-react';
 import { logout } from '../../redux/slices/authSlice';
 import { clearCart } from '../../redux/slices/cartSlice';
@@ -51,8 +52,8 @@ const Header = () => {
 
     const dispatch = useDispatch();
     const navigate = useNavigate();
+    const location = useLocation();
 
-    // Lắng nghe scroll để áp dụng hiệu ứng nổi bóng nhẹ
     useEffect(() => {
         const handleScroll = () => {
             setScrolled(window.scrollY > 20);
@@ -61,7 +62,6 @@ const Header = () => {
         return () => window.removeEventListener('scroll', handleScroll);
     }, []);
 
-    // Lấy thông tin cấu hình website
     useEffect(() => {
         const fetchConfig = async () => {
             try {
@@ -77,7 +77,6 @@ const Header = () => {
     const siteName = config?.siteName || "FASHION STORE";
     const hotline = config?.phone || "0796419162";
 
-    // Lấy cây danh mục sản phẩm
     useEffect(() => {
         const fetchCategories = async () => {
             try {
@@ -90,7 +89,6 @@ const Header = () => {
         fetchCategories();
     }, []);
 
-    // Tìm kiếm với debounce
     useEffect(() => {
         const delayDebounceFn = setTimeout(async () => {
             if (searchKeyword.trim().length > 0) {
@@ -114,7 +112,6 @@ const Header = () => {
         return () => clearTimeout(delayDebounceFn);
     }, [searchKeyword]);
 
-    // Đóng dropdown khi click ra ngoài
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
             if (searchRef.current && !searchRef.current.contains(event.target as Node)) {
@@ -146,7 +143,6 @@ const Header = () => {
 
     return (
         <header className="sticky top-0 z-[1000] w-full bg-white transition-shadow duration-300">
-            {/* 1. TOP ANNOUNCEMENT BAR */}
             <div className="bg-neutral-900 text-neutral-300 text-[11px] md:text-xs py-1.5 px-4 tracking-wide border-b border-neutral-800">
                 <div className="max-w-7xl mx-auto flex items-center justify-between">
                     <div className="flex items-center gap-2 font-medium">
@@ -166,14 +162,30 @@ const Header = () => {
                 </div>
             </div>
 
-            {/* 2. MAIN HEADER (Logo, Search, User, Cart) */}
             <div className={`relative z-40 bg-white/95 backdrop-blur-md transition-all duration-300 border-b border-gray-100 ${
                 scrolled ? 'shadow-md py-2.5' : 'py-3.5'
             }`}>
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 flex items-center justify-between gap-4">
                     
-                    {/* MOBILE MENU BUTTON & LOGO */}
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-2.5 sm:gap-3">
+                        {location.pathname !== '/' && (
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    if (window.history.state && window.history.state.idx > 0) {
+                                        navigate(-1);
+                                    } else {
+                                        navigate('/');
+                                    }
+                                }}
+                                className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-slate-100 hover:bg-neutral-900 text-slate-700 hover:text-white border border-slate-200/90 flex items-center justify-center transition-all duration-200 hover:-translate-x-0.5 shrink-0 focus:outline-none"
+                                title="Quay lại trang trước"
+                                aria-label="Quay lại trang trước"
+                            >
+                                <ArrowLeft className="w-4 h-4 stroke-[2.2]" />
+                            </button>
+                        )}
+
                         <button
                             type="button"
                             className="md:hidden p-2 rounded-lg text-gray-700 hover:text-black hover:bg-gray-100 transition-colors"
@@ -183,7 +195,6 @@ const Header = () => {
                             <Menu className="w-6 h-6" />
                         </button>
 
-                        {/* BRAND LOGO */}
                         <Link to="/" className="flex items-center gap-3.5 group focus:outline-none shrink-0">
                             <div className="w-14 h-14 md:w-16 md:h-16 lg:w-[72px] lg:h-[72px] rounded-full overflow-hidden border-2 border-gray-200/90 shadow-sm bg-white p-0.5 group-hover:scale-105 group-hover:shadow-md transition-all duration-300 shrink-0">
                                 <img
@@ -191,7 +202,6 @@ const Header = () => {
                                     alt="Logo"
                                     className="w-full h-full object-cover rounded-full"
                                     onError={(e) => {
-                                        // Fallback nếu logo không tải được
                                         (e.target as HTMLElement).style.display = 'none';
                                     }}
                                 />
@@ -219,7 +229,6 @@ const Header = () => {
                         </Link>
                     </div>
 
-                    {/* SEARCH BAR (DESKTOP) */}
                     <div className="hidden md:block flex-1 max-w-xl mx-4 lg:mx-8 relative z-50" ref={searchRef}>
                         <form onSubmit={handleSearchSubmit} className="relative">
                             <div className="relative flex items-center">
@@ -244,7 +253,6 @@ const Header = () => {
                             </div>
                         </form>
 
-                        {/* LIVE SEARCH SUGGESTIONS DROPDOWN */}
                         {showSuggestions && (
                             <div className="absolute top-full left-0 right-0 mt-2.5 bg-white border border-gray-100 shadow-2xl rounded-2xl overflow-hidden z-[9999] animate-in fade-in slide-in-from-top-2 duration-200">
                                 {isSearching ? (
@@ -307,9 +315,7 @@ const Header = () => {
                         )}
                     </div>
 
-                    {/* RIGHT ACTION BUTTONS */}
                     <div className="flex items-center gap-2 sm:gap-3.5 shrink-0">
-                        {/* Mobile Search Toggle */}
                         <button
                             type="button"
                             onClick={() => setIsMobileSearchOpen(!isMobileSearchOpen)}
@@ -319,7 +325,6 @@ const Header = () => {
                             <Search className="w-5 h-5" />
                         </button>
 
-                        {/* USER PROFILE / AUTH BUTTON */}
                         <div className="relative group py-1">
                             {currentUser ? (
                                 <Link
@@ -351,7 +356,6 @@ const Header = () => {
                                 </Link>
                             )}
 
-                            {/* USER DROPDOWN MENU */}
                             {currentUser && (
                                 <div className="absolute right-0 top-full pt-2 w-56 hidden group-hover:block z-[1100] animate-in fade-in slide-in-from-top-1 duration-150">
                                     <div className="bg-white border border-gray-100 rounded-2xl shadow-xl overflow-hidden py-1.5">
@@ -387,7 +391,6 @@ const Header = () => {
                             )}
                         </div>
 
-                        {/* SHOPPING CART */}
                         <Link
                             to="/cart"
                             className="relative flex items-center justify-center w-10 h-10 rounded-full bg-gray-100 hover:bg-neutral-900 hover:text-white transition-all duration-300 text-gray-800 group"
@@ -403,7 +406,6 @@ const Header = () => {
                     </div>
                 </div>
 
-                {/* MOBILE SEARCH BAR (COLLAPSIBLE) */}
                 {isMobileSearchOpen && (
                     <div className="md:hidden px-4 pt-3 pb-1 border-t border-gray-100 animate-in fade-in slide-in-from-top-1 duration-200">
                         <form onSubmit={handleSearchSubmit} className="relative">
@@ -427,7 +429,6 @@ const Header = () => {
                                 </button>
                             )}
                         </form>
-                        {/* MOBILE SUGGESTIONS DROPDOWN */}
                         {showSuggestions && (
                             <div className="mt-2 bg-white border border-gray-100 shadow-xl rounded-xl overflow-hidden max-h-[280px] overflow-y-auto divide-y divide-gray-50">
                                 {isSearching ? (
@@ -472,7 +473,6 @@ const Header = () => {
                 )}
             </div>
 
-            {/* 3. NAVIGATION BAR (DESKTOP) */}
             <nav className="relative z-20 hidden md:block bg-white border-b border-gray-100 shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
                 <div className="max-w-7xl mx-auto px-6">
                     <ul className="flex items-center justify-center gap-8 lg:gap-10 text-[13px] font-bold tracking-wider uppercase text-gray-800">
@@ -485,7 +485,6 @@ const Header = () => {
                             </Link>
                         </li>
 
-                        {/* CATEGORY TREE DROPDOWNS */}
                         {categories.map((parent) => (
                             <li key={parent.categoryId} className="relative group py-3.5 flex items-center">
                                 <Link
@@ -538,18 +537,14 @@ const Header = () => {
                 </div>
             </nav>
 
-            {/* 4. MOBILE DRAWER NAVIGATION */}
             {isMenuOpen && (
                 <div className="fixed inset-0 z-[2000] md:hidden">
-                    {/* Backdrop */}
                     <div
                         className="fixed inset-0 bg-black/50 backdrop-blur-xs transition-opacity"
                         onClick={() => setIsMenuOpen(false)}
                     />
 
-                    {/* Drawer Content */}
                     <div className="relative w-4/5 max-w-sm h-full bg-white shadow-2xl flex flex-col z-10 animate-in slide-in-from-left duration-300">
-                        {/* Drawer Header */}
                         <div className="p-4 border-b border-gray-100 flex items-center justify-between">
                             <div className="flex items-center gap-3">
                                 <div className="w-11 h-11 rounded-xl overflow-hidden border border-gray-200 shadow-sm bg-white p-0.5 shrink-0">
@@ -567,7 +562,6 @@ const Header = () => {
                             </button>
                         </div>
 
-                        {/* Drawer Categories & Links */}
                         <div className="flex-1 overflow-y-auto p-4 space-y-1">
                             <Link
                                 to="/"
@@ -602,7 +596,6 @@ const Header = () => {
                                         )}
                                     </div>
 
-                                    {/* Mobile Subcategories */}
                                     {parent.children?.length > 0 && openMobileCategory === parent.categoryId && (
                                         <div className="pl-5 pr-2 py-1 space-y-1 bg-gray-50/50 rounded-xl mb-1">
                                             {parent.children.map((child: any) => (
@@ -637,7 +630,6 @@ const Header = () => {
                             </a>
                         </div>
 
-                        {/* Drawer Footer (User info / Logout) */}
                         <div className="p-4 border-t border-gray-100 bg-gray-50/80">
                             {currentUser ? (
                                 <div className="space-y-2">

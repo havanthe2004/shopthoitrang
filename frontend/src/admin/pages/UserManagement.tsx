@@ -23,7 +23,6 @@ import { toast } from 'react-toastify';
 import Pagination from '../components/Pagination';
 import { getImageUrl } from '../../utils/imageUrl';
 
-// ================= INTERFACES =================
 interface AddressItem {
     addressId: number;
     receiverName: string;
@@ -64,12 +63,10 @@ interface ConfirmToggleState {
 }
 
 const UserManagement = () => {
-    // ================= STATES =================
     const [users, setUsers] = useState<UserItem[]>([]);
     const [loading, setLoading] = useState(false);
     const [submitting, setSubmitting] = useState(false);
 
-    // Filter & Pagination States
     const [params, setParams] = useState({
         page: 1,
         limit: 10,
@@ -78,13 +75,11 @@ const UserManagement = () => {
     });
     const [meta, setMeta] = useState({ totalItems: 0, totalPages: 1, currentPage: 1 });
 
-    // Detail Modal States
     const [selectedUser, setSelectedUser] = useState<UserItem | null>(null);
     const [isDetailOpen, setIsDetailOpen] = useState(false);
     const [detailLoading, setDetailLoading] = useState(false);
     const [activeDetailTab, setActiveDetailTab] = useState<'addresses' | 'orders'>('addresses');
 
-    // Confirm Toggle (Lock/Unlock) Modal
     const [confirmToggle, setConfirmToggle] = useState<ConfirmToggleState>({
         isOpen: false,
         userId: 0,
@@ -92,7 +87,6 @@ const UserManagement = () => {
         nextStatus: false
     });
 
-    // ================= DATA FETCHING =================
     const fetchUsers = async () => {
         setLoading(true);
         try {
@@ -116,10 +110,8 @@ const UserManagement = () => {
     useEffect(() => {
         const timer = setTimeout(() => fetchUsers(), 350);
         return () => clearTimeout(timer);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [params.page, params.limit, params.status, params.search]);
 
-    // ================= SUMMARY KPIS =================
     const stats = useMemo(() => {
         let active = 0;
         let blocked = 0;
@@ -135,7 +127,6 @@ const UserManagement = () => {
         };
     }, [users]);
 
-    // ================= HANDLERS =================
     const handleOpenDetail = async (userId: number) => {
         setDetailLoading(true);
         setIsDetailOpen(true);
@@ -221,9 +212,7 @@ const UserManagement = () => {
 
     return (
         <div className="space-y-6 pb-12 font-sans animate-in fade-in duration-200">
-            {/* ================= 1. EXECUTIVE WELCOME BANNER ================= */}
             <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-neutral-900 via-neutral-900 to-slate-800 text-white p-6 lg:p-8 shadow-xl border border-white/10">
-                {/* Decorative background glows */}
                 <div className="absolute -right-20 -top-20 w-72 h-72 bg-red-600/20 rounded-full blur-3xl pointer-events-none" />
                 <div className="absolute right-1/4 -bottom-24 w-80 h-80 bg-rose-500/10 rounded-full blur-3xl pointer-events-none" />
 
@@ -249,7 +238,6 @@ const UserManagement = () => {
                     </div>
                 </div>
 
-                {/* Micro Stat Chips */}
                 <div className="mt-6 pt-5 border-t border-white/10 flex flex-wrap items-center gap-4 text-xs">
                     <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/5 border border-white/10 backdrop-blur-xs">
                         <User className="text-red-400" size={14} />
@@ -278,9 +266,7 @@ const UserManagement = () => {
                 </div>
             </div>
 
-            {/* ================= 2. KPI SUMMARY CARDS ================= */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                {/* Card 1: Total Users */}
                 <div className="bg-white/90 backdrop-blur-md p-5 rounded-3xl border border-gray-100 shadow-sm hover:shadow-md transition-all flex items-center justify-between">
                     <div className="space-y-1">
                         <p className="text-xs font-bold text-gray-500 uppercase tracking-wider">Tổng thành viên đăng ký</p>
@@ -292,7 +278,6 @@ const UserManagement = () => {
                     </div>
                 </div>
 
-                {/* Card 2: Active Accounts */}
                 <div className="bg-white/90 backdrop-blur-md p-5 rounded-3xl border border-gray-100 shadow-sm hover:shadow-md transition-all flex items-center justify-between">
                     <div className="space-y-1">
                         <p className="text-xs font-bold text-emerald-700 uppercase tracking-wider">Đang hoạt động</p>
@@ -304,7 +289,6 @@ const UserManagement = () => {
                     </div>
                 </div>
 
-                {/* Card 3: Blocked Accounts */}
                 <div className="bg-white/90 backdrop-blur-md p-5 rounded-3xl border border-gray-100 shadow-sm hover:shadow-md transition-all flex items-center justify-between">
                     <div className="space-y-1">
                         <p className="text-xs font-bold text-rose-700 uppercase tracking-wider">Đang bị khóa</p>
@@ -317,9 +301,7 @@ const UserManagement = () => {
                 </div>
             </div>
 
-            {/* ================= 3. TOOLBAR: SEARCH & STATUS TABS ================= */}
             <div className="bg-white/90 backdrop-blur-md p-4 lg:p-5 rounded-3xl border border-gray-100 shadow-sm flex flex-col sm:flex-row gap-4 items-center justify-between">
-                {/* Search Bar */}
                 <div className="relative flex-grow max-w-md w-full">
                     <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
                     <input
@@ -340,9 +322,7 @@ const UserManagement = () => {
                     )}
                 </div>
 
-                {/* Filter Tabs & Limit selector */}
                 <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto justify-end">
-                    {/* Status Tabs */}
                     <div className="flex items-center gap-1 bg-gray-100/80 p-1 rounded-2xl border border-gray-200/60">
                         <button
                             type="button"
@@ -383,7 +363,6 @@ const UserManagement = () => {
                         </button>
                     </div>
 
-                    {/* Page Limit Selector */}
                     <div className="flex items-center gap-2 px-3 py-1.5 bg-gray-50 border border-gray-200 rounded-2xl">
                         <span className="text-[11px] font-bold text-gray-400">Hiển thị:</span>
                         <select
@@ -400,7 +379,6 @@ const UserManagement = () => {
                 </div>
             </div>
 
-            {/* ================= 4. USERS TABLE ================= */}
             <div className="bg-white/90 backdrop-blur-md rounded-3xl border border-gray-100 shadow-sm overflow-hidden">
                 <div className="overflow-x-auto">
                     <table className="w-full text-left text-xs">
@@ -454,14 +432,12 @@ const UserManagement = () => {
                                             !user.isActive ? 'bg-rose-50/20 hover:bg-rose-50/40' : 'hover:bg-red-50/20'
                                         }`}
                                     >
-                                        {/* ID */}
                                         <td className="py-4 pl-6 pr-4 text-center">
                                             <span className="font-mono font-bold text-gray-400 group-hover:text-gray-900 transition-colors">
                                                 #{user.userId}
                                             </span>
                                         </td>
 
-                                        {/* User Details */}
                                         <td className="py-4 px-4">
                                             <div className="flex items-center gap-3">
                                                 <div className="w-11 h-11 rounded-2xl border border-gray-200/80 bg-gray-50 overflow-hidden flex-shrink-0 shadow-2xs p-0.5">
@@ -494,7 +470,6 @@ const UserManagement = () => {
                                             </div>
                                         </td>
 
-                                        {/* Contact */}
                                         <td className="py-4 px-4">
                                             <div className="space-y-0.5">
                                                 <div className="flex items-center gap-1.5 text-gray-700 font-semibold font-mono text-xs">
@@ -504,7 +479,6 @@ const UserManagement = () => {
                                             </div>
                                         </td>
 
-                                        {/* Created Date */}
                                         <td className="py-4 px-4 text-center">
                                             <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-gray-50 border border-gray-200 text-gray-600 text-[11px] font-bold">
                                                 <Calendar size={12} className="text-red-500" />
@@ -512,7 +486,6 @@ const UserManagement = () => {
                                             </div>
                                         </td>
 
-                                        {/* Status */}
                                         <td className="py-4 px-4 text-center">
                                             <span
                                                 className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-black uppercase border ${
@@ -530,10 +503,8 @@ const UserManagement = () => {
                                             </span>
                                         </td>
 
-                                        {/* Actions */}
                                         <td className="py-4 pr-6 pl-4 text-right">
                                             <div className="flex items-center justify-end gap-1.5">
-                                                {/* Lock / Unlock button */}
                                                 <button
                                                     type="button"
                                                     onClick={() =>
@@ -549,7 +520,6 @@ const UserManagement = () => {
                                                     {user.isActive ? <UserX size={14} /> : <UserCheck size={14} />}
                                                 </button>
 
-                                                {/* View Detail button */}
                                                 <button
                                                     type="button"
                                                     onClick={() => handleOpenDetail(user.userId)}
@@ -569,7 +539,6 @@ const UserManagement = () => {
                 </div>
             </div>
 
-            {/* ================= 5. PAGINATION ================= */}
             <Pagination
                 currentPage={params.page}
                 totalPages={meta.totalPages}
@@ -579,11 +548,9 @@ const UserManagement = () => {
                 itemName="khách hàng"
             />
 
-            {/* ================= 6. USER DETAIL MODAL ================= */}
             {isDetailOpen && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-neutral-900/60 backdrop-blur-xs animate-in fade-in duration-200">
                     <div className="bg-white w-full max-w-4xl rounded-3xl shadow-2xl border border-gray-100 overflow-hidden flex flex-col max-h-[92vh] animate-in zoom-in-95 duration-200">
-                        {/* Modal Header */}
                         <div className="bg-gradient-to-r from-neutral-900 via-neutral-900 to-slate-800 text-white px-8 py-6 flex items-center justify-between border-b border-white/10">
                             {detailLoading || !selectedUser ? (
                                 <div className="flex items-center gap-3">
@@ -647,17 +614,14 @@ const UserManagement = () => {
                             </button>
                         </div>
 
-                        {/* Modal Body */}
                         {selectedUser && !detailLoading && (
                             <div className="grid grid-cols-1 lg:grid-cols-12 flex-1 overflow-y-auto divide-y lg:divide-y-0 lg:divide-x divide-gray-100">
-                                {/* CỘT TRÁI: Account Info & Metrics (5 phần) */}
                                 <div className="lg:col-span-5 p-6 lg:p-7 space-y-5 bg-gray-50/50">
                                     <div className="space-y-3">
                                         <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest block">
                                             Dữ liệu tài khoản
                                         </label>
 
-                                        {/* Email Card */}
                                         <div className="p-4 bg-white rounded-2xl border border-gray-200/80 shadow-2xs space-y-1">
                                             <span className="text-[10px] font-black text-gray-400 uppercase flex items-center gap-1.5">
                                                 <Mail size={12} className="text-red-500" />
@@ -678,7 +642,6 @@ const UserManagement = () => {
                                             </div>
                                         </div>
 
-                                        {/* Phone Card */}
                                         <div className="p-4 bg-white rounded-2xl border border-gray-200/80 shadow-2xs space-y-1">
                                             <span className="text-[10px] font-black text-gray-400 uppercase flex items-center gap-1.5">
                                                 <Phone size={12} className="text-red-500" />
@@ -689,7 +652,6 @@ const UserManagement = () => {
                                             </p>
                                         </div>
 
-                                        {/* Status Card */}
                                         <div className="p-4 bg-white rounded-2xl border border-gray-200/80 shadow-2xs flex items-center justify-between">
                                             <div className="space-y-1">
                                                 <span className="text-[10px] font-black text-gray-400 uppercase block">
@@ -711,7 +673,6 @@ const UserManagement = () => {
                                         </div>
                                     </div>
 
-                                    {/* Financial & Order Stats Summary */}
                                     <div className="p-5 bg-gradient-to-br from-neutral-900 to-slate-800 rounded-3xl text-white shadow-lg space-y-3">
                                         <div className="flex justify-between items-center pb-2.5 border-b border-white/10">
                                             <span className="text-[10px] font-black text-neutral-400 uppercase tracking-wider">
@@ -747,9 +708,7 @@ const UserManagement = () => {
                                     </div>
                                 </div>
 
-                                {/* CỘT PHẢI: Tabs Sổ địa chỉ & Lịch sử đơn hàng (7 phần) */}
                                 <div className="lg:col-span-7 p-6 lg:p-7 space-y-4 bg-white overflow-y-auto">
-                                    {/* Tabs */}
                                     <div className="flex items-center gap-2 border-b border-gray-100 pb-3">
                                         <button
                                             type="button"
@@ -776,7 +735,6 @@ const UserManagement = () => {
                                         </button>
                                     </div>
 
-                                    {/* TAB 1: SỔ ĐỊA CHỈ */}
                                     {activeDetailTab === 'addresses' && (
                                         <div className="space-y-3">
                                             {selectedUser.addresses && selectedUser.addresses.length > 0 ? (
@@ -825,7 +783,6 @@ const UserManagement = () => {
                                         </div>
                                     )}
 
-                                    {/* TAB 2: LỊCH SỬ ĐƠN HÀNG */}
                                     {activeDetailTab === 'orders' && (
                                         <div className="space-y-3">
                                             {selectedUser.orders && selectedUser.orders.length > 0 ? (
@@ -880,7 +837,6 @@ const UserManagement = () => {
                             </div>
                         )}
 
-                        {/* Modal Footer */}
                         {selectedUser && (
                             <div className="px-8 py-4 bg-gray-50 border-t border-gray-100 flex items-center justify-between">
                                 <span className="text-[11px] font-mono text-gray-400 font-bold">
@@ -930,7 +886,6 @@ const UserManagement = () => {
                 </div>
             )}
 
-            {/* ================= 7. CONFIRM LOCK/UNLOCK MODAL ================= */}
             {confirmToggle.isOpen && (
                 <div className="fixed inset-0 z-50 bg-neutral-900/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-200">
                     <div className="bg-white rounded-3xl shadow-2xl border border-gray-100 max-w-md w-full overflow-hidden p-6 space-y-5 animate-in zoom-in-95 duration-200">

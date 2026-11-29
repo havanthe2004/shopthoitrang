@@ -5,9 +5,6 @@ export interface AdminTokenPayload {
     iat?: number;
 }
 
-/**
- * Giải mã an toàn Payload của token JWT bên Admin (không cần thư viện ngoài)
- */
 export const decodeAdminToken = (token: string | null): AdminTokenPayload | null => {
     if (!token || typeof token !== 'string') return null;
 
@@ -39,18 +36,12 @@ export const decodeAdminToken = (token: string | null): AdminTokenPayload | null
     }
 };
 
-/**
- * Kiểm tra xem token còn hạn hay không
- */
 export const isTokenExpired = (token: string | null): boolean => {
     const payload = decodeAdminToken(token);
     if (!payload || !payload.exp) return true;
     return payload.exp * 1000 < Date.now();
 };
 
-/**
- * Lấy role trực tiếp từ adminAccessToken đang lưu
- */
 export const getAdminRoleFromToken = (): 'admin' | 'manager' | 'staff' | null => {
     if (typeof window === 'undefined') return null;
     const token = localStorage.getItem('adminAccessToken');

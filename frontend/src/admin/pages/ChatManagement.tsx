@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, UIEvent } from 'react';
+import { useState, useEffect, useRef, type UIEvent } from 'react';
 import { io, Socket } from 'socket.io-client';
 import axios from 'axios';
 import { useSelector } from 'react-redux';
@@ -43,11 +43,9 @@ const ChatManagement: React.FC = () => {
     const [messages, setMessages] = useState<Message[]>([]);
     const [inputText, setInputText] = useState('');
     
-    // Pagination states
     const [hasMore, setHasMore] = useState(true);
     const [loadingMore, setLoadingMore] = useState(false);
 
-    // Modal chọn sản phẩm gửi cho khách
     const [showProductModal, setShowProductModal] = useState(false);
     const [productSearch, setProductSearch] = useState('');
     const [productList, setProductList] = useState<any[]>([]);
@@ -62,7 +60,6 @@ const ChatManagement: React.FC = () => {
 
     const selectedConv = conversations.find(c => c.id === selectedConvId);
 
-    // Trích xuất ảnh và giá nhỏ nhất của sản phẩm
     const extractProductDetails = (product: any): { minPrice: number; image: string } => {
         const variants = product.variants || [];
         const allPrices = variants.map((v: any) => parseFloat(v.price) || 0);
@@ -76,7 +73,6 @@ const ChatManagement: React.FC = () => {
         return { minPrice, image };
     };
 
-    // Tải danh sách cuộc hội thoại
     const fetchConversations = async () => {
         try {
             const res = await axios.get(`${API_URL}/chat/conversations`, {
@@ -88,7 +84,6 @@ const ChatManagement: React.FC = () => {
         }
     };
 
-    // Khởi tạo socket và lấy danh sách chat
     useEffect(() => {
         if (!currentAdmin) return;
 
@@ -96,23 +91,19 @@ const ChatManagement: React.FC = () => {
 
         socketRef.current = io(SOCKET_URL);
 
-        // Lắng nghe cập nhật danh sách hội thoại
         socketRef.current.on('updateConversationList', () => {
             fetchConversations();
         });
 
-        // Lắng nghe tin nhắn mới
         socketRef.current.on('newMessage', (msg: Message) => {
             setMessages(prev => [...prev, msg]);
             scrollToBottom();
 
-            // Nếu đang xem hội thoại này thì lập tức đánh dấu đã đọc
             if (selectedConvId) {
                 socketRef.current?.emit('markAsRead', { conversationId: selectedConvId, readerType: 'admin' });
             }
         });
 
-        // Lắng nghe thay đổi chế độ chat (AI / Staff)
         socketRef.current.on('chatModeChanged', (data: { conversationId: number; chatMode: 'ai' | 'staff' }) => {
             setConversations(prev => prev.map(c => c.id === data.conversationId ? { ...c, chatMode: data.chatMode } : c));
         });
@@ -122,10 +113,8 @@ const ChatManagement: React.FC = () => {
         };
     }, [currentAdmin, selectedConvId]);
 
-    // Khi chọn cuộc hội thoại (đánh dấu đã đọc ngay lập tức)
     const handleSelectConversation = (convId: number) => {
         setSelectedConvId(convId);
-        // Cập nhật số chưa đọc về 0 ngay lập tức ở frontend
         setConversations(prev => prev.map(c => c.id === convId ? { ...c, unreadAdminCount: 0 } : c));
 
         if (socketRef.current) {
@@ -136,7 +125,6 @@ const ChatManagement: React.FC = () => {
         }).catch(() => {});
     };
 
-    // Khi chọn cuộc hội thoại khác
     useEffect(() => {
         if (selectedConvId && socketRef.current) {
             socketRef.current.emit('joinRoom', selectedConvId.toString());
@@ -201,14 +189,13 @@ const ChatManagement: React.FC = () => {
         }, 100);
     };
 
-    // Gửi tin nhắn chữ từ Admin
     const handleSend = () => {
         if (!inputText.trim() || !selectedConvId || !socketRef.current || !currentAdmin) return;
 
         socketRef.current.emit('sendMessage', {
             conversationId: selectedConvId,
             senderType: 'admin',
-            senderId: currentAdmin.adminId || currentAdmin.id, 
+            senderId: currentAdmin.adminId, 
             content: inputText,
             messageType: 'text'
         });
@@ -216,7 +203,6 @@ const ChatManagement: React.FC = () => {
         setInputText('');
     };
 
-    // Tải danh sách sản phẩm khi mở modal
     useEffect(() => {
         if (!showProductModal) return;
 
@@ -241,7 +227,6 @@ const ChatManagement: React.FC = () => {
         return () => clearTimeout(timer);
     }, [showProductModal, productSearch]);
 
-    // Admin gửi thẻ sản phẩm tư vấn cho khách
     const handleSendProduct = (product: any) => {
         if (!selectedConvId || !socketRef.current || !currentAdmin) return;
 
@@ -258,7 +243,7 @@ const ChatManagement: React.FC = () => {
         socketRef.current.emit('sendMessage', {
             conversationId: selectedConvId,
             senderType: 'admin',
-            senderId: currentAdmin.adminId || currentAdmin.id,
+            senderId: currentAdmin.adminId,
             content: `Shop gợi ý cho bạn sản phẩm "${product.name}"`,
             messageType: 'product',
             productData: productPayload
@@ -267,7 +252,6 @@ const ChatManagement: React.FC = () => {
         setShowProductModal(false);
     };
 
-    // Admin chuyển đổi chế độ thủ công nếu muốn
     const handleAdminSwitchMode = (newMode: 'ai' | 'staff') => {
         if (!selectedConvId || !socketRef.current) return;
         socketRef.current.emit('switchChatMode', {
@@ -278,7 +262,6 @@ const ChatManagement: React.FC = () => {
 
     return (
         <div className="flex h-[82vh] bg-white rounded-2xl shadow-lg border border-gray-200 overflow-hidden font-sans">
-            {/* Cột trái - Danh sách cuộc hội thoại */}
             <div className="w-1/3 border-r border-gray-200 flex flex-col bg-slate-50/50">
                 <div className="p-4 bg-white border-b border-gray-200 flex items-center justify-between">
                     <div>
@@ -348,11 +331,9 @@ const ChatManagement: React.FC = () => {
                 </div>
             </div>
 
-            {/* Cột phải - Khung chat chi tiết */}
             <div className="w-2/3 flex flex-col bg-slate-50 relative">
                 {selectedConvId ? (
                     <>
-                        {/* Header phòng chat */}
                         <div className="p-3.5 bg-white border-b border-gray-200 flex items-center justify-between shadow-xs z-10">
                             <div className="flex items-center gap-3">
                                 <div className="w-10 h-10 rounded-full bg-blue-600 text-white font-bold flex items-center justify-center text-sm">
@@ -377,7 +358,6 @@ const ChatManagement: React.FC = () => {
                                 </div>
                             </div>
 
-                            {/* Nút chuyển chế độ phía Admin */}
                             <div className="flex items-center gap-1.5 bg-gray-100 p-1 rounded-xl">
                                 <button
                                     onClick={() => handleAdminSwitchMode('ai')}
@@ -402,7 +382,6 @@ const ChatManagement: React.FC = () => {
                             </div>
                         </div>
                         
-                        {/* Khu vực hiển thị tin nhắn */}
                         <div 
                             className="flex-1 p-4 overflow-y-auto flex flex-col gap-3 relative"
                             onScroll={handleScroll}
@@ -411,7 +390,6 @@ const ChatManagement: React.FC = () => {
                             {loadingMore && <div className="text-center text-xs text-gray-400">Đang tải tin cũ...</div>}
                             
                             {messages.map((msg, idx) => {
-                                const isUser = msg.senderType === 'user';
                                 const isAi = msg.senderType === 'admin' && msg.senderId === 0;
                                 const isAdmin = msg.senderType === 'admin' && msg.senderId !== 0;
 
@@ -425,7 +403,6 @@ const ChatManagement: React.FC = () => {
                                     );
                                 }
 
-                                // Tin nhắn sản phẩm
                                 if (msg.messageType === 'product' && msg.productData) {
                                     const prod = msg.productData;
                                     return (
@@ -471,7 +448,6 @@ const ChatManagement: React.FC = () => {
                                     );
                                 }
 
-                                // Tin nhắn văn bản
                                 return (
                                     <div 
                                         key={idx} 
@@ -493,9 +469,7 @@ const ChatManagement: React.FC = () => {
                         <div ref={messagesEndRef} />
                         </div>
 
-                        {/* Ô nhập tin nhắn */}
                         <div className="p-3 bg-white border-t border-gray-200 flex items-center gap-2">
-                            {/* Nút gửi sản phẩm tư vấn */}
                             <button
                                 type="button"
                                 onClick={() => setShowProductModal(prev => !prev)}
@@ -528,7 +502,6 @@ const ChatManagement: React.FC = () => {
                             </button>
                         </div>
 
-                        {/* Modal chọn sản phẩm gửi cho khách (nằm ngoài khung cuộn) */}
                         {showProductModal && (
                             <div className="absolute inset-x-6 bottom-20 top-20 bg-white z-30 rounded-2xl shadow-2xl border border-gray-200 flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150">
                                 <div className="p-3.5 border-b border-gray-200 flex justify-between items-center bg-gray-50">

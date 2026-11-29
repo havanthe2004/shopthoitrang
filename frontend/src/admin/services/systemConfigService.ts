@@ -1,11 +1,9 @@
 import adminApi from "./adminApi";
 
 export const systemConfigService = {
-    // Website
     getWebsite: () => adminApi.get("/admin/system/website"),
     updateWebsite: (data: any) => adminApi.put("/admin/system/website", data),
     
-    // Banners
     getBanners: () => adminApi.get("/admin/system/banners"),
     addBanner: (formData: FormData) => adminApi.post("/admin/system/banners", formData, {
         headers: { "Content-Type": "multipart/form-data" }

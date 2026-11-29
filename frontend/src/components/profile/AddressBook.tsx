@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { getAddressesAPI, deleteAddressAPI, setDefaultAddressAPI } from '../../services/userService';
 import AddressModal from './AddressModal';
 import {
@@ -10,7 +10,6 @@ import {
     User,
     Phone,
     Home,
-    AlertCircle,
     Loader2
 } from 'lucide-react';
 import { toast } from 'react-toastify';
@@ -90,7 +89,6 @@ const AddressBook: React.FC<AddressBookProps> = ({ onAddressCountChanged }) => {
 
     return (
         <div className="space-y-6 animate-in fade-in duration-200">
-            {/* Header */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-gray-100">
                 <div className="flex items-center gap-3">
                     <div className="w-10 h-10 rounded-xl bg-red-50 text-red-600 flex items-center justify-center shrink-0">
@@ -116,7 +114,6 @@ const AddressBook: React.FC<AddressBookProps> = ({ onAddressCountChanged }) => {
                 </button>
             </div>
 
-            {/* Address List */}
             <div className="grid grid-cols-1 gap-4">
                 {addresses.length > 0 ? (
                     addresses.map((addr) => {
@@ -133,7 +130,6 @@ const AddressBook: React.FC<AddressBookProps> = ({ onAddressCountChanged }) => {
                                 }`}
                             >
                                 <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
-                                    {/* Left Details */}
                                     <div className="space-y-2.5 flex-1">
                                         <div className="flex flex-wrap items-center gap-2.5">
                                             <div className="flex items-center gap-1.5 font-bold text-gray-900 text-sm md:text-base">
@@ -164,7 +160,6 @@ const AddressBook: React.FC<AddressBookProps> = ({ onAddressCountChanged }) => {
                                         </div>
                                     </div>
 
-                                    {/* Right Actions */}
                                     <div className="flex flex-wrap items-center md:flex-col md:items-end gap-2 shrink-0 pt-2 md:pt-0 border-t md:border-t-0 border-gray-100">
                                         <div className="flex items-center gap-2">
                                             <button

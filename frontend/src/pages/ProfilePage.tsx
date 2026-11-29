@@ -16,8 +16,7 @@ import {
     ChevronRight,
     Home,
     Shield,
-    CheckCircle2,
-    Sparkles
+    CheckCircle2
 } from 'lucide-react';
 import { getImageUrl } from '../utils/imageUrl';
 
@@ -30,7 +29,6 @@ const ProfilePage = () => {
     const dispatch = useDispatch();
     const navigate = useNavigate();
 
-    // Tự động cuộn lên đầu trang khi chuyển tab hoặc vào trang
     useEffect(() => {
         window.scrollTo({ top: 0, behavior: 'instant' });
     }, [activeTab]);
@@ -70,7 +68,6 @@ const ProfilePage = () => {
 
     const currentTabLabel = menuItems.find(m => m.id === activeTab)?.label || 'Thông tin cá nhân';
 
-    // Trường hợp chưa đăng nhập
     if (!currentUser && !localStorage.getItem('token')) {
         return (
             <div className="min-h-[75vh] flex items-center justify-center px-4 py-16 bg-slate-50">
@@ -107,7 +104,6 @@ const ProfilePage = () => {
 
     return (
         <div className="min-h-screen bg-slate-50/70 pb-20">
-            {/* Breadcrumb Navigation */}
             <div className="bg-white border-b border-gray-200/80 sticky top-16 md:top-24 z-30 shadow-2xs">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between">
                     <div className="flex items-center gap-2 text-xs font-semibold text-gray-500">
@@ -133,9 +129,7 @@ const ProfilePage = () => {
 
             <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-6 md:pt-8">
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-                    {/* Left Sidebar */}
                     <aside className="lg:col-span-4 space-y-4 lg:sticky lg:top-36">
-                        {/* User Identity Card */}
                         <div className="bg-white rounded-3xl p-6 shadow-sm border border-gray-100 flex items-center gap-4">
                             <div className="relative shrink-0">
                                 <div className="w-16 h-16 rounded-full overflow-hidden border-2 border-red-100 shadow-md bg-gray-100">
@@ -162,13 +156,9 @@ const ProfilePage = () => {
                                 <p className="text-xs text-gray-400 truncate mt-0.5">
                                     {displayUser?.email}
                                 </p>
-                                {/* <p className="text-[11px] font-semibold text-emerald-600 mt-1">
-                                    ● Tài khoản đã kích hoạt
-                                </p> */}
                             </div>
                         </div>
 
-                        {/* Navigation Menu */}
                         <div className="bg-white rounded-3xl p-3 shadow-sm border border-gray-100 divide-y divide-gray-100">
                             <nav className="space-y-1.5 pb-2">
                                 {menuItems.map((item) => {
@@ -215,7 +205,6 @@ const ProfilePage = () => {
                                     );
                                 })}
 
-                                {/* Quick Link to My Orders */}
                                 <Link
                                     to="/my-order"
                                     className="w-full flex items-center justify-between p-3.5 rounded-2xl transition-all duration-200 text-left group bg-white text-gray-700 hover:bg-red-50/60 hover:text-red-600"
@@ -237,7 +226,6 @@ const ProfilePage = () => {
                                 </Link>
                             </nav>
 
-                            {/* Logout Action */}
                             <div className="pt-2">
                                 <button
                                     type="button"
@@ -252,7 +240,6 @@ const ProfilePage = () => {
                             </div>
                         </div>
 
-                        {/* Customer Support Card */}
                         <div className="bg-gradient-to-br from-red-50/60 to-orange-50/30 rounded-3xl p-5 border border-red-100/80 space-y-2">
                             <div className="flex items-center gap-2 text-xs font-bold text-red-700 uppercase tracking-wider">
                                 <Shield className="w-4 h-4" />
@@ -272,7 +259,6 @@ const ProfilePage = () => {
                         </div>
                     </aside>
 
-                    {/* Right Main Content Card */}
                     <main className="lg:col-span-8 bg-white rounded-3xl p-6 md:p-10 shadow-sm border border-gray-100 min-h-[560px]">
                         {activeTab === 'info' && (
                             <AccountInfo

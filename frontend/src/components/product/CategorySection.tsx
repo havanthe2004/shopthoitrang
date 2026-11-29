@@ -10,8 +10,6 @@ type Category = {
     categoryId: number;
     name: string;
     slug: string;
-    description?: string;
-    image?: string;
     children?: Category[];
 };
 
@@ -24,8 +22,6 @@ const CategorySection = ({ parentCategory }: CategorySectionProps) => {
     const hasMultipleSubs = children.length > 1;
     const isSingleChild = children.length === 1;
 
-    // Xác định slug ban đầu: nếu có nhiều danh mục con thì mặc định là cha ("Tất cả"),
-    // nếu chỉ có 1 con thì chọn con đó, nếu không có con thì chọn chính cha.
     const initialSlug = hasMultipleSubs 
         ? parentCategory.slug 
         : (isSingleChild ? children[0].slug : parentCategory.slug);
@@ -34,7 +30,6 @@ const CategorySection = ({ parentCategory }: CategorySectionProps) => {
     const [products, setProducts] = useState<Product[]>([]);
     const [loading, setLoading] = useState(false);
 
-    // Cập nhật khi parentCategory thay đổi
     useEffect(() => {
         const nextSlug = hasMultipleSubs 
             ? parentCategory.slug 
@@ -68,7 +63,6 @@ const CategorySection = ({ parentCategory }: CategorySectionProps) => {
     return (
         <section className="py-10 md:py-14 border-b border-neutral-100 last:border-b-0">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                {/* 1. HEADER SECTION (Tiêu đề & Xem tất cả) */}
                 <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-neutral-200/80">
                     <div>
                         <div className="flex items-center gap-2.5">
@@ -93,7 +87,6 @@ const CategorySection = ({ parentCategory }: CategorySectionProps) => {
                     </Link>
                 </div>
 
-                {/* 2. SUB-CATEGORY TABS (Nếu có nhiều danh mục con) */}
                 {hasMultipleSubs && (
                     <div className="flex items-center gap-2 overflow-x-auto pt-4 pb-2 scrollbar-none">
                         <button
@@ -128,7 +121,6 @@ const CategorySection = ({ parentCategory }: CategorySectionProps) => {
                     </div>
                 )}
 
-                {/* 3. PRODUCT GRID */}
                 <div className="mt-6">
                     {loading ? (
                         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-6">
@@ -168,7 +160,6 @@ const CategorySection = ({ parentCategory }: CategorySectionProps) => {
                     )}
                 </div>
 
-                {/* 4. FOOTER: NÚT XEM THÊM ĐƠN GIẢN */}
                 {!loading && products.length >= 10 && (
                     <div className="mt-8 text-center">
                         <Link

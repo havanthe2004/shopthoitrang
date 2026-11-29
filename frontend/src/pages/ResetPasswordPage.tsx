@@ -51,7 +51,6 @@ const ResetPasswordPage = () => {
 
                 <input type="text" {...register("email")} disabled className="w-full border p-3 rounded bg-gray-50 text-gray-500 text-[13px]" />
 
-                {/* Mã OTP */}
                 <div>
                     <input
                         {...register("otpCode")}
@@ -61,7 +60,6 @@ const ResetPasswordPage = () => {
                     {errors.otpCode && <p className="text-red-600 text-[11px] mt-1 italic">{errors.otpCode.message}</p>}
                 </div>
 
-                {/* Mật khẩu mới */}
                 <div>
                     <input
                         type="password"
@@ -72,7 +70,6 @@ const ResetPasswordPage = () => {
                     {errors.newPassword && <p className="text-red-600 text-[11px] mt-1 italic leading-tight">{errors.newPassword.message}</p>}
                 </div>
 
-                {/* Nhập lại mật khẩu */}
                 <div>
                     <input
                         type="password"

@@ -36,11 +36,9 @@ const Footer = () => {
 
     return (
         <footer className="bg-neutral-900 text-neutral-400 text-sm border-t border-neutral-800">
-            {/* Main Content */}
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10">
                     
-                    {/* CỘT 1: THƯƠNG HIỆU */}
                     <div className="space-y-4">
                         <Link to="/" className="inline-flex items-center gap-3 group">
                             <div className="w-11 h-11 rounded-full overflow-hidden border border-neutral-700 bg-white p-0.5 group-hover:scale-105 transition-transform shrink-0">
@@ -89,7 +87,6 @@ const Footer = () => {
                         </div>
                     </div>
 
-                    {/* CỘT 2: LIÊN KẾT NHANH */}
                     <div>
                         <h4 className="text-white text-xs font-bold uppercase tracking-wider mb-5">
                             Khám phá
@@ -123,7 +120,6 @@ const Footer = () => {
                         </ul>
                     </div>
 
-                    {/* CỘT 3: HỖ TRỢ KHÁCH HÀNG */}
                     <div>
                         <h4 className="text-white text-xs font-bold uppercase tracking-wider mb-5">
                             Hỗ trợ khách hàng
@@ -152,7 +148,6 @@ const Footer = () => {
                         </ul>
                     </div>
 
-                    {/* CỘT 4: THÔNG TIN LIÊN HỆ & MẠNG XÃ HỘI */}
                     <div className="space-y-4">
                         <h4 className="text-white text-xs font-bold uppercase tracking-wider mb-5">
                             Thông tin liên hệ
@@ -175,7 +170,6 @@ const Footer = () => {
                             </div>
                         </div>
 
-                        {/* Mạng xã hội & Thanh toán đơn giản */}
                         <div className="pt-2">
                             <div className="flex items-center gap-2.5">
                                 <a
@@ -228,7 +222,6 @@ const Footer = () => {
                 </div>
             </div>
 
-            {/* Bottom Bar */}
             <div className="border-t border-neutral-800/70 bg-neutral-950 py-5">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-neutral-400">
                     <p>© {new Date().getFullYear()} {siteName}. All rights reserved.</p>

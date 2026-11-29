@@ -10,6 +10,7 @@ export interface ICartItem {
     size: string;
     quantity: number;
     stock: number;
+    isAvailable?: boolean;
 }
 
 interface CartState {
@@ -65,7 +66,7 @@ export const addToCartServer = createAsyncThunk(
         try {
             await cartService.addToCart(productVariantId, quantity);
             const data = await cartService.getCart();
-            return data.data; // 👈 QUAN TRỌNG
+            return data.data; 
         } catch (err: any) {
             return rejectWithValue(err.response?.data || "Lỗi thêm vào giỏ");
         }
@@ -118,7 +119,7 @@ const cartSlice = createSlice({
             })
 
             .addCase(addToCartServer.fulfilled, (state, action) => {
-                state.cartItems = action.payload; // ✅ FIX
+                state.cartItems = action.payload; 
                 calcTotals(state);
             })
 

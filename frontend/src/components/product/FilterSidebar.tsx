@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { getCategoryTree } from '../../services/categoryService';
+import { getBrandsAPI, getFitsAPI, type Brand, type Fit } from '../../services/productService';
 import {
     SlidersHorizontal,
     ChevronRight,
     RotateCcw,
     Layers,
-    Tag,
-    Check
+    Tag
 } from 'lucide-react';
 
 interface FilterProps {
@@ -16,48 +16,36 @@ interface FilterProps {
     onCloseMobile?: () => void;
 }
 
-const PRICE_RANGES = [
-    { label: 'Tất cả mức giá', min: '', max: '' },
-    { label: 'Dưới 500.000₫', min: '0', max: '500000' },
-    { label: '500.000₫ - 1.500.000₫', min: '500000', max: '1500000' },
-    { label: '1.500.000₫ - 3.000.000₫', min: '1500000', max: '3000000' },
-    { label: 'Trên 3.000.000₫', min: '3000000', max: '100000000' },
-];
-
 const FilterSidebar = ({ searchParams, setSearchParams, onCloseMobile }: FilterProps) => {
     const { slug } = useParams();
     const [categories, setCategories] = useState<any[]>([]);
+    const [brands, setBrands] = useState<Brand[]>([]);
+    const [fits, setFits] = useState<Fit[]>([]);
     const [customMin, setCustomMin] = useState(searchParams.get('minPrice') || '');
     const [customMax, setCustomMax] = useState(searchParams.get('maxPrice') || '');
 
     useEffect(() => {
-        const fetchCategories = async () => {
+        setCustomMin(searchParams.get('minPrice') || '');
+        setCustomMax(searchParams.get('maxPrice') || '');
+    }, [searchParams]);
+
+    useEffect(() => {
+        const fetchFilters = async () => {
             try {
-                const data = await getCategoryTree();
+                const [data, brandList, fitList] = await Promise.all([
+                    getCategoryTree(),
+                    getBrandsAPI(),
+                    getFitsAPI()
+                ]);
                 setCategories(data || []);
+                setBrands(brandList || []);
+                setFits(fitList || []);
             } catch (err) {
-                console.error("Lỗi lấy danh mục tại Sidebar:", err);
+                console.error("Lỗi lấy dữ liệu tại Sidebar:", err);
             }
         };
-        fetchCategories();
+        fetchFilters();
     }, []);
-
-    const handlePriceFilter = (min: string, max: string) => {
-        const next = new URLSearchParams(searchParams);
-        if (!min && !max) {
-            next.delete('minPrice');
-            next.delete('maxPrice');
-            setCustomMin('');
-            setCustomMax('');
-        } else {
-            next.set('minPrice', min);
-            next.set('maxPrice', max);
-            setCustomMin(min);
-            setCustomMax(max);
-        }
-        setSearchParams(next);
-        if (onCloseMobile) onCloseMobile();
-    };
 
     const handleApplyCustomPrice = (e: React.FormEvent) => {
         e.preventDefault();
@@ -72,32 +60,51 @@ const FilterSidebar = ({ searchParams, setSearchParams, onCloseMobile }: FilterP
         if (onCloseMobile) onCloseMobile();
     };
 
+    const currentBrand = searchParams.get('brand') || '';
+    const currentFit = searchParams.get('fit') || '';
+
+    const handleBrandFilter = (brandName: string) => {
+        const next = new URLSearchParams(searchParams);
+        if (currentBrand === brandName) {
+            next.delete('brand');
+        } else {
+            next.set('brand', brandName);
+        }
+        setSearchParams(next);
+        if (onCloseMobile) onCloseMobile();
+    };
+
+    const handleFitFilter = (fitType: string) => {
+        const next = new URLSearchParams(searchParams);
+        if (currentFit === fitType) {
+            next.delete('fit');
+        } else {
+            next.set('fit', fitType);
+        }
+        setSearchParams(next);
+        if (onCloseMobile) onCloseMobile();
+    };
+
     const handleClearAll = () => {
         const next = new URLSearchParams(searchParams);
         next.delete('minPrice');
         next.delete('maxPrice');
         next.delete('sort');
+        next.delete('brand');
+        next.delete('fit');
         setCustomMin('');
         setCustomMax('');
         setSearchParams(next);
         if (onCloseMobile) onCloseMobile();
     };
 
-    const isPriceActive = (min: string, max: string) => {
-        const currentMin = searchParams.get('minPrice') || '';
-        const currentMax = searchParams.get('maxPrice') || '';
-        if (!min && !max) {
-            return !currentMin && !currentMax;
-        }
-        return currentMin === min && currentMax === max;
-    };
-
-    const hasActiveFilters = Boolean(searchParams.get('minPrice') || searchParams.get('maxPrice') || searchParams.get('sort'));
+    const hasActiveFilters = Boolean(
+        searchParams.get('minPrice') || searchParams.get('maxPrice') || searchParams.get('sort') || searchParams.get('brand') || searchParams.get('fit')
+    );
 
     return (
         <div className="bg-white rounded-2xl border border-neutral-200/90 p-5 shadow-xs space-y-7 sticky top-28">
             
-            {/* TIÊU ĐỀ SIDEBAR & NÚT RESET */}
             <div className="flex items-center justify-between pb-3 border-b border-neutral-100">
                 <div className="flex items-center gap-2 text-neutral-900 font-bold text-xs uppercase tracking-wider">
                     <SlidersHorizontal className="w-4 h-4 text-red-600" />
@@ -116,7 +123,6 @@ const FilterSidebar = ({ searchParams, setSearchParams, onCloseMobile }: FilterP
                 )}
             </div>
 
-            {/* 1. DANH MỤC SẢN PHẨM */}
             <div className="space-y-3">
                 <div className="flex items-center gap-2 text-xs font-bold text-neutral-900 uppercase tracking-wider">
                     <Layers className="w-3.5 h-3.5 text-neutral-500" />
@@ -148,7 +154,6 @@ const FilterSidebar = ({ searchParams, setSearchParams, onCloseMobile }: FilterP
                                     }`} />
                                 </Link>
 
-                                {/* Danh mục con */}
                                 {cat.children && cat.children.length > 0 && isExpanded && (
                                     <div className="pl-3 py-1 space-y-1 border-l-2 border-neutral-100 ml-3">
                                         {cat.children.map((sub: any) => {
@@ -176,40 +181,65 @@ const FilterSidebar = ({ searchParams, setSearchParams, onCloseMobile }: FilterP
                 </div>
             </div>
 
-            {/* 2. KHOẢNG GIÁ THEO MỨC SẴN CÓ */}
-            <div className="space-y-3 pt-2 border-t border-neutral-100">
+            {brands.length > 0 && (
+                <div className="space-y-3 pt-2 border-t border-neutral-100">
+                    <div className="flex items-center gap-2 text-xs font-bold text-neutral-900 uppercase tracking-wider">
+                        <span>Thương hiệu</span>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                        {brands.map((b) => {
+                            const active = currentBrand === b.slug || currentBrand === b.name;
+                            return (
+                                <button
+                                    key={b.brandId}
+                                    type="button"
+                                    onClick={() => handleBrandFilter(b.slug)}
+                                    className={`px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-all cursor-pointer ${
+                                        active
+                                            ? 'bg-neutral-900 text-white border-neutral-900 font-bold shadow-xs'
+                                            : 'bg-white text-neutral-600 border-neutral-200 hover:border-neutral-300'
+                                    }`}
+                                >
+                                    {b.name}
+                                </button>
+                            );
+                        })}
+                    </div>
+                </div>
+            )}
+
+            {fits.length > 0 && (
+                <div className="space-y-3 pt-2 border-t border-neutral-100">
+                    <div className="flex items-center gap-2 text-xs font-bold text-neutral-900 uppercase tracking-wider">
+                        <span>Form dáng</span>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                        {fits.map((f) => {
+                            const active = currentFit === f.slug || currentFit === f.name;
+                            return (
+                                <button
+                                    key={f.fitId}
+                                    type="button"
+                                    onClick={() => handleFitFilter(f.slug)}
+                                    className={`px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-all cursor-pointer ${
+                                        active
+                                            ? 'bg-red-600 text-white border-red-600 font-bold shadow-xs'
+                                            : 'bg-white text-neutral-600 border-neutral-200 hover:border-neutral-300'
+                                    }`}
+                                >
+                                    {f.name}
+                                </button>
+                            );
+                        })}
+                    </div>
+                </div>
+            )}
+
+            <div className="space-y-2.5 pt-2 border-t border-neutral-100">
                 <div className="flex items-center gap-2 text-xs font-bold text-neutral-900 uppercase tracking-wider">
                     <Tag className="w-3.5 h-3.5 text-neutral-500" />
-                    <span>Mức giá</span>
+                    <span>Khoảng giá (₫)</span>
                 </div>
-
-                <div className="space-y-1.5 text-xs">
-                    {PRICE_RANGES.map((range, index) => {
-                        const active = isPriceActive(range.min, range.max);
-                        return (
-                            <button
-                                key={index}
-                                type="button"
-                                onClick={() => handlePriceFilter(range.min, range.max)}
-                                className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-left transition-all cursor-pointer ${
-                                    active
-                                        ? 'bg-red-50 text-red-600 font-bold border border-red-200/80'
-                                        : 'text-neutral-600 hover:text-neutral-900 hover:bg-neutral-50 border border-transparent'
-                                }`}
-                            >
-                                <span>{range.label}</span>
-                                {active && <Check className="w-3.5 h-3.5 text-red-600 shrink-0" />}
-                            </button>
-                        );
-                    })}
-                </div>
-            </div>
-
-            {/* 3. TỰ NHẬP KHOẢNG GIÁ (CUSTOM PRICE) */}
-            <div className="space-y-2.5 pt-2 border-t border-neutral-100">
-                <span className="text-[11px] font-semibold text-neutral-500 uppercase tracking-wider block">
-                    Tùy chọn khoảng giá (₫)
-                </span>
                 <form onSubmit={handleApplyCustomPrice} className="space-y-2">
                     <div className="flex items-center gap-2">
                         <input

@@ -22,7 +22,6 @@ import { Link } from 'react-router-dom';
 import Pagination from '../components/Pagination';
 import { getImageUrl } from '../../utils/imageUrl';
 
-// ================= INTERFACES =================
 interface PostItem {
     postId: number;
     title: string;
@@ -32,17 +31,14 @@ interface PostItem {
 }
 
 const PostManagement = () => {
-    // ================= STATES =================
     const [posts, setPosts] = useState<PostItem[]>([]);
     const [loading, setLoading] = useState(false);
     const [submitting, setSubmitting] = useState(false);
     const [viewMode, setViewMode] = useState<'grid' | 'table'>('grid');
 
-    // Pagination & Filter States
     const [params, setParams] = useState({ page: 1, limit: 8, search: '' });
     const [meta, setMeta] = useState({ totalItems: 0, totalPages: 1, currentPage: 1 });
 
-    // Modal Editor States
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [editingPost, setEditingPost] = useState<PostItem | null>(null);
     const [formData, setFormData] = useState({ title: '', content: '' });
@@ -50,7 +46,6 @@ const PostManagement = () => {
     const [previewUrl, setPreviewUrl] = useState<string | null>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
 
-    // Delete Confirmation Modal State
     const [deleteModal, setDeleteModal] = useState<{
         isOpen: boolean;
         post: PostItem | null;
@@ -59,7 +54,6 @@ const PostManagement = () => {
         post: null
     });
 
-    // ================= DATA FETCHING =================
     const fetchPosts = async () => {
         setLoading(true);
         try {
@@ -82,10 +76,8 @@ const PostManagement = () => {
     useEffect(() => {
         const timer = setTimeout(() => fetchPosts(), 350);
         return () => clearTimeout(timer);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [params.page, params.limit, params.search]);
 
-    // ================= FILE & FORM HANDLERS =================
     const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
         if (file) {
@@ -167,7 +159,6 @@ const PostManagement = () => {
         }
     };
 
-    // ================= DELETE HANDLERS =================
     const handleTriggerDelete = (post: PostItem) => {
         setDeleteModal({ isOpen: true, post });
     };
@@ -189,7 +180,6 @@ const PostManagement = () => {
         }
     };
 
-    // Reading time calculation helper
     const getReadingTime = (text: string) => {
         const words = text ? text.trim().split(/\s+/).length : 0;
         const minutes = Math.max(1, Math.ceil(words / 200));
@@ -198,9 +188,7 @@ const PostManagement = () => {
 
     return (
         <div className="space-y-6 pb-12 font-sans animate-in fade-in duration-200">
-            {/* ================= 1. EXECUTIVE WELCOME BANNER ================= */}
             <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-neutral-900 via-neutral-900 to-slate-800 text-white p-6 lg:p-8 shadow-xl border border-white/10">
-                {/* Decorative background glows */}
                 <div className="absolute -right-20 -top-20 w-72 h-72 bg-red-600/20 rounded-full blur-3xl pointer-events-none" />
                 <div className="absolute right-1/4 -bottom-24 w-80 h-80 bg-rose-500/10 rounded-full blur-3xl pointer-events-none" />
 
@@ -225,7 +213,6 @@ const PostManagement = () => {
                         </p>
                     </div>
 
-                    {/* Primary Action Button */}
                     <button
                         type="button"
                         onClick={openCreateModal}
@@ -236,7 +223,6 @@ const PostManagement = () => {
                     </button>
                 </div>
 
-                {/* Micro Stat Chips */}
                 <div className="mt-6 pt-5 border-t border-white/10 flex flex-wrap items-center gap-4 text-xs">
                     <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/5 border border-white/10 backdrop-blur-xs">
                         <FileText size={14} className="text-red-400" />
@@ -259,9 +245,7 @@ const PostManagement = () => {
                 </div>
             </div>
 
-            {/* ================= 2. KPI SUMMARY CARDS ================= */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                {/* Card 1: Total Posts */}
                 <div className="bg-white/90 backdrop-blur-md p-5 rounded-3xl border border-gray-100 shadow-sm hover:shadow-md transition-all flex items-center justify-between">
                     <div className="space-y-1">
                         <p className="text-xs font-bold text-gray-500 uppercase tracking-wider">Tổng bài viết Journal</p>
@@ -273,7 +257,6 @@ const PostManagement = () => {
                     </div>
                 </div>
 
-                {/* Card 2: Current Page Posts */}
                 <div className="bg-white/90 backdrop-blur-md p-5 rounded-3xl border border-gray-100 shadow-sm hover:shadow-md transition-all flex items-center justify-between">
                     <div className="space-y-1">
                         <p className="text-xs font-bold text-emerald-700 uppercase tracking-wider">Bài viết trong trang</p>
@@ -285,7 +268,6 @@ const PostManagement = () => {
                     </div>
                 </div>
 
-                {/* Card 3: Reading Coverage */}
                 <div className="bg-white/90 backdrop-blur-md p-5 rounded-3xl border border-gray-100 shadow-sm hover:shadow-md transition-all flex items-center justify-between">
                     <div className="space-y-1">
                         <p className="text-xs font-bold text-amber-700 uppercase tracking-wider">Trang phân bổ</p>
@@ -300,9 +282,7 @@ const PostManagement = () => {
                 </div>
             </div>
 
-            {/* ================= 3. TOOLBAR: SEARCH & VIEW SWITCHER ================= */}
             <div className="bg-white/90 backdrop-blur-md p-4 lg:p-5 rounded-3xl border border-gray-100 shadow-sm flex flex-col sm:flex-row gap-4 items-center justify-between">
-                {/* Search Bar */}
                 <div className="relative flex-grow max-w-md w-full">
                     <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
                     <input
@@ -323,9 +303,7 @@ const PostManagement = () => {
                     )}
                 </div>
 
-                {/* View Mode Switcher & Page Limit Selector */}
                 <div className="flex items-center gap-3 w-full sm:w-auto justify-end">
-                    {/* View mode toggle */}
                     <div className="flex items-center bg-gray-100/80 p-1 rounded-2xl border border-gray-200/60">
                         <button
                             type="button"
@@ -353,7 +331,6 @@ const PostManagement = () => {
                         </button>
                     </div>
 
-                    {/* Page Limit Selector */}
                     <div className="flex items-center gap-2 px-3 py-1.5 bg-gray-50 border border-gray-200 rounded-2xl">
                         <span className="text-[11px] font-bold text-gray-400">Hiển thị:</span>
                         <select
@@ -370,7 +347,6 @@ const PostManagement = () => {
                 </div>
             </div>
 
-            {/* ================= 4. POSTS DISPLAY (GRID OR TABLE) ================= */}
             {loading ? (
                 <div className="bg-white/90 backdrop-blur-md rounded-3xl border border-gray-100 shadow-sm py-20 text-center text-gray-400">
                     <RefreshCw className="animate-spin mx-auto mb-2 text-red-600" size={26} />
@@ -407,14 +383,12 @@ const PostManagement = () => {
                     )}
                 </div>
             ) : viewMode === 'grid' ? (
-                /* ================= GRID VIEW ================= */
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
                     {posts.map((post) => (
                         <div
                             key={post.postId}
                             className="group bg-white rounded-3xl border border-gray-100 shadow-sm hover:shadow-xl transition-all duration-300 overflow-hidden flex flex-col justify-between"
                         >
-                            {/* Card Top: Cover Image */}
                             <div>
                                 <div className="relative aspect-[16/10] bg-gray-100 overflow-hidden">
                                     <img
@@ -426,12 +400,10 @@ const PostManagement = () => {
                                         }}
                                     />
 
-                                    {/* ID Chip */}
                                     <span className="absolute top-3 left-3 px-2.5 py-1 rounded-xl bg-black/60 backdrop-blur-md text-white text-[10px] font-black tracking-wider uppercase border border-white/20">
                                         #POST-{post.postId}
                                     </span>
 
-                                    {/* Quick Preview Link */}
                                     <Link
                                         to={`/post/${post.postId}`}
                                         target="_blank"
@@ -443,7 +415,6 @@ const PostManagement = () => {
                                     </Link>
                                 </div>
 
-                                {/* Card Body: Meta & Content */}
                                 <div className="p-5 space-y-2.5">
                                     <div className="flex items-center gap-3 text-[11px] font-bold text-gray-400">
                                         <span className="flex items-center gap-1">
@@ -471,7 +442,6 @@ const PostManagement = () => {
                                 </div>
                             </div>
 
-                            {/* Card Bottom: Actions */}
                             <div className="px-5 py-3.5 bg-gray-50/70 border-t border-gray-100 flex items-center justify-between">
                                 <Link
                                     to={`/post/${post.postId}`}
@@ -507,7 +477,6 @@ const PostManagement = () => {
                     ))}
                 </div>
             ) : (
-                /* ================= TABLE VIEW ================= */
                 <div className="bg-white/90 backdrop-blur-md rounded-3xl border border-gray-100 shadow-sm overflow-hidden">
                     <div className="overflow-x-auto">
                         <table className="w-full text-left text-xs">
@@ -527,14 +496,12 @@ const PostManagement = () => {
                                         key={post.postId}
                                         className="group hover:bg-red-50/20 transition-colors"
                                     >
-                                        {/* STT */}
                                         <td className="py-4 pl-6 pr-4 text-center">
                                             <span className="font-mono font-bold text-gray-400">
                                                 {(params.page - 1) * params.limit + idx + 1}
                                             </span>
                                         </td>
 
-                                        {/* Bài viết & Thumbnail */}
                                         <td className="py-4 px-4">
                                             <div className="flex items-center gap-3">
                                                 <div className="w-14 h-14 rounded-2xl border border-gray-200/80 bg-gray-50 p-0.5 overflow-hidden flex-shrink-0 shadow-2xs">
@@ -567,14 +534,12 @@ const PostManagement = () => {
                                             </div>
                                         </td>
 
-                                        {/* Tóm tắt */}
                                         <td className="py-4 px-4">
                                             <p className="text-gray-500 text-xs line-clamp-2 leading-relaxed max-w-xl">
                                                 {post.content}
                                             </p>
                                         </td>
 
-                                        {/* Ngày đăng */}
                                         <td className="py-4 px-4 text-center">
                                             <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-gray-50 border border-gray-200 text-gray-600 text-[11px] font-bold">
                                                 <Calendar size={12} className="text-red-500" />
@@ -582,7 +547,6 @@ const PostManagement = () => {
                                             </div>
                                         </td>
 
-                                        {/* Thao tác */}
                                         <td className="py-4 pr-6 pl-4 text-right">
                                             <div className="flex items-center justify-end gap-1.5">
                                                 <Link
@@ -622,7 +586,6 @@ const PostManagement = () => {
                 </div>
             )}
 
-            {/* ================= 5. PAGINATION ================= */}
             <Pagination
                 currentPage={params.page}
                 totalPages={meta.totalPages}
@@ -632,11 +595,9 @@ const PostManagement = () => {
                 itemName="bài viết"
             />
 
-            {/* ================= 6. POST EDITOR MODAL ================= */}
             {isModalOpen && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-neutral-900/60 backdrop-blur-xs animate-in fade-in duration-200">
                     <div className="bg-white w-full max-w-4xl rounded-3xl shadow-2xl border border-gray-100 overflow-hidden flex flex-col max-h-[92vh] animate-in zoom-in-95 duration-200">
-                        {/* Modal Header */}
                         <div className="bg-gradient-to-r from-neutral-900 via-neutral-900 to-slate-800 text-white px-8 py-5 flex items-center justify-between border-b border-white/10">
                             <div className="flex items-center gap-3">
                                 <div className="w-10 h-10 rounded-2xl bg-red-500/20 border border-red-500/30 flex items-center justify-center text-red-400">
@@ -663,10 +624,8 @@ const PostManagement = () => {
                             </button>
                         </div>
 
-                        {/* Modal Form */}
                         <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-6 lg:p-8 space-y-6">
                             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                                {/* CỘT TRÁI: Media Upload (5 phần) */}
                                 <div className="lg:col-span-5 space-y-2">
                                     <label className="text-xs font-bold text-gray-700 block">
                                         Ảnh bìa đại diện (Cover Image)
@@ -722,9 +681,7 @@ const PostManagement = () => {
                                     />
                                 </div>
 
-                                {/* CỘT PHẢI: Title & Content (7 phần) */}
                                 <div className="lg:col-span-7 space-y-4">
-                                    {/* Tiêu đề */}
                                     <div className="space-y-1.5">
                                         <div className="flex items-center justify-between">
                                             <label className="text-xs font-bold text-gray-700">
@@ -745,7 +702,6 @@ const PostManagement = () => {
                                         />
                                     </div>
 
-                                    {/* Nội dung */}
                                     <div className="space-y-1.5">
                                         <div className="flex items-center justify-between">
                                             <label className="text-xs font-bold text-gray-700">
@@ -768,7 +724,6 @@ const PostManagement = () => {
                             </div>
                         </form>
 
-                        {/* Modal Footer */}
                         <div className="px-8 py-4 bg-gray-50 border-t border-gray-100 flex items-center justify-end gap-3">
                             <button
                                 type="button"
@@ -802,7 +757,6 @@ const PostManagement = () => {
                 </div>
             )}
 
-            {/* ================= 7. DELETE CONFIRMATION MODAL ================= */}
             {deleteModal.isOpen && deleteModal.post && (
                 <div className="fixed inset-0 z-50 bg-neutral-900/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-200">
                     <div className="bg-white rounded-3xl shadow-2xl border border-gray-100 max-w-md w-full overflow-hidden p-6 space-y-5 animate-in zoom-in-95 duration-200">

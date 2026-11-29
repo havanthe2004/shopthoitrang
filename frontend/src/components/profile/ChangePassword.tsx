@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -51,7 +51,6 @@ const ChangePassword = () => {
     const newPasswordValue = watch("newPassword") || "";
     const confirmPasswordValue = watch("confirmPassword") || "";
 
-    // Live validation rules
     const rules = [
         { label: "Tối thiểu 8 ký tự", met: newPasswordValue.length >= 8 },
         { label: "Chứa ít nhất 1 chữ hoa (A-Z)", met: /[A-Z]/.test(newPasswordValue) },
@@ -77,7 +76,6 @@ const ChangePassword = () => {
 
     return (
         <div className="space-y-8 animate-in fade-in duration-200">
-            {/* Header */}
             <div className="pb-6 border-b border-gray-100">
                 <div className="flex items-center gap-3">
                     <div className="w-10 h-10 rounded-xl bg-red-50 text-red-600 flex items-center justify-center">
@@ -95,9 +93,7 @@ const ChangePassword = () => {
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-                {/* Form Column */}
                 <form onSubmit={handleSubmit(onSubmit)} className="lg:col-span-7 space-y-6">
-                    {/* Old Password */}
                     <div className="space-y-2">
                         <label className="flex items-center gap-2 text-xs font-bold text-gray-700 uppercase tracking-wider">
                             <Lock className="w-4 h-4 text-gray-400" />
@@ -129,7 +125,6 @@ const ChangePassword = () => {
                         )}
                     </div>
 
-                    {/* New Password */}
                     <div className="space-y-2">
                         <label className="flex items-center gap-2 text-xs font-bold text-gray-700 uppercase tracking-wider">
                             <KeyRound className="w-4 h-4 text-red-600" />
@@ -161,7 +156,6 @@ const ChangePassword = () => {
                         )}
                     </div>
 
-                    {/* Confirm New Password */}
                     <div className="space-y-2">
                         <label className="flex items-center gap-2 text-xs font-bold text-gray-700 uppercase tracking-wider">
                             <ShieldCheck className="w-4 h-4 text-gray-400" />
@@ -214,7 +208,6 @@ const ChangePassword = () => {
                     </div>
                 </form>
 
-                {/* Password Requirements Guide Card */}
                 <div className="lg:col-span-5 bg-gray-50/80 rounded-2xl p-6 border border-gray-100 space-y-4">
                     <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-gray-700">
                         <ShieldAlert className="w-4 h-4 text-amber-500" />

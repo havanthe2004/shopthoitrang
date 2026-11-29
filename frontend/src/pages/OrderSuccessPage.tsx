@@ -2,8 +2,8 @@ import { useEffect } from 'react';
 import { useLocation, Link, useSearchParams } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
 import { motion } from 'framer-motion';
-import { CheckCircle2, XCircle, ShoppingBag, ArrowRight, Home, PackageCheck, Check } from 'lucide-react';
-import { clearCart } from '../redux/slices/cartSlice';
+import { CheckCircle2, XCircle, ArrowRight, Home, PackageCheck, Check, RotateCcw, AlertTriangle } from 'lucide-react';
+import { clearCart, fetchCartServer } from '../redux/slices/cartSlice';
 
 const OrderSuccessPage = () => {
     const [searchParams] = useSearchParams();
@@ -12,23 +12,27 @@ const OrderSuccessPage = () => {
 
     const status = searchParams.get('status');
     const orderId = searchParams.get('orderId') || (location.state as any)?.orderId;
-    const isSuccess = status === 'success' || !status;
+    const message = searchParams.get('message');
+    const code = searchParams.get('code');
+    const isSuccess = status === 'success' || (!status && !!orderId);
 
     useEffect(() => {
         if (isSuccess) {
             dispatch(clearCart());
+        } else {
+            dispatch(fetchCartServer() as any);
         }
     }, [isSuccess, dispatch]);
+
+    const failureReason = message || "Giao dịch thanh toán trực tuyến qua VNPAY đã bị hủy hoặc gặp sự cố.";
 
     return (
         <div className="min-h-screen bg-slate-50/70 text-slate-800 pb-20">
             <div className="max-w-3xl mx-auto px-4 sm:px-6 pt-8">
 
-                {/* CHECKOUT STEPPER (HOÀN THÀNH CẢ 3 BƯỚC) */}
                 {isSuccess && (
                     <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-xs mb-10">
                         <div className="max-w-2xl mx-auto flex items-center justify-between">
-                            {/* Bước 1 */}
                             <div className="flex items-center gap-2 sm:gap-3">
                                 <div className="w-8 h-8 rounded-full bg-emerald-500 text-white font-bold text-xs flex items-center justify-center shadow-sm">
                                     <Check className="w-4 h-4 stroke-[3]" />
@@ -38,7 +42,6 @@ const OrderSuccessPage = () => {
 
                             <div className="flex-1 h-0.5 bg-emerald-500 mx-3 sm:mx-6" />
 
-                            {/* Bước 2 */}
                             <div className="flex items-center gap-2 sm:gap-3">
                                 <div className="w-8 h-8 rounded-full bg-emerald-500 text-white font-bold text-xs flex items-center justify-center shadow-sm">
                                     <Check className="w-4 h-4 stroke-[3]" />
@@ -48,7 +51,6 @@ const OrderSuccessPage = () => {
 
                             <div className="flex-1 h-0.5 bg-emerald-500 mx-3 sm:mx-6" />
 
-                            {/* Bước 3 */}
                             <div className="flex items-center gap-2 sm:gap-3">
                                 <div className="w-8 h-8 rounded-full bg-slate-900 text-white font-bold text-xs flex items-center justify-center shadow-sm ring-4 ring-slate-900/10">
                                     <Check className="w-4 h-4 stroke-[3]" />
@@ -62,7 +64,6 @@ const OrderSuccessPage = () => {
                     </div>
                 )}
 
-                {/* THẺ THÔNG BÁO CHÍNH */}
                 <motion.div
                     initial={{ opacity: 0, scale: 0.95, y: 20 }}
                     animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -118,16 +119,25 @@ const OrderSuccessPage = () => {
                                 Thanh toán không thành công
                             </h1>
 
-                            <p className="text-sm text-slate-500 max-w-md mx-auto mt-2 mb-8 leading-relaxed">
-                                Giao dịch thanh toán trực tuyến qua VNPAY đã bị hủy hoặc gặp sự cố. Sản phẩm của bạn vẫn được lưu trong giỏ hàng.
-                            </p>
+                            <div className="max-w-md mx-auto mt-3 mb-6 p-4 rounded-2xl bg-amber-50/80 border border-amber-200/80 text-left flex items-start gap-3">
+                                <AlertTriangle className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
+                                <div className="text-xs text-amber-900 leading-relaxed space-y-1">
+                                    <div className="font-bold text-amber-800">
+                                        Lý do: {failureReason} {code && <span className="text-[11px] font-mono text-amber-700">({code})</span>}
+                                    </div>
+                                    <p className="text-amber-700">
+                                        • Đơn hàng <strong>chưa được tạo</strong> trong hệ thống.<br />
+                                        • Các sản phẩm bạn chọn <strong>vẫn được giữ nguyên trong giỏ hàng</strong> để bạn có thể thử lại hoặc chọn phương thức COD.
+                                    </p>
+                                </div>
+                            </div>
 
                             <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5 max-w-md mx-auto">
                                 <Link
                                     to="/cart"
                                     className="w-full sm:w-auto inline-flex items-center justify-center gap-2 py-3.5 px-6 rounded-xl bg-slate-900 hover:bg-red-600 text-white font-bold text-xs uppercase tracking-wider transition-all duration-300 shadow-md"
                                 >
-                                    <ShoppingBag className="w-4 h-4" />
+                                    <RotateCcw className="w-4 h-4" />
                                     <span>Quay lại giỏ hàng</span>
                                 </Link>
 
@@ -135,6 +145,7 @@ const OrderSuccessPage = () => {
                                     to="/"
                                     className="w-full sm:w-auto inline-flex items-center justify-center gap-2 py-3.5 px-6 rounded-xl border border-slate-200 text-slate-700 font-bold text-xs uppercase tracking-wider hover:bg-slate-50 transition-colors"
                                 >
+                                    <Home className="w-4 h-4" />
                                     <span>Về trang chủ</span>
                                 </Link>
                             </div>

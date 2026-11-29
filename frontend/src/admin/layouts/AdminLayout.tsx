@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
 import { io } from 'socket.io-client';
@@ -27,16 +27,13 @@ const AdminLayout = () => {
         currentPathRef.current = location.pathname;
     }, [location.pathname]);
 
-    // Tự động xoá số tin nhắn chưa đọc khi quản trị viên vào trang /admin/chat
     useEffect(() => {
         if (location.pathname === '/admin/chat') {
             dispatch(resetUnreadChat());
         }
     }, [location.pathname, dispatch]);
 
-    // Khởi tạo socket và lắng nghe sự kiện thời gian thực (đơn hàng mới, tin nhắn mới)
     useEffect(() => {
-        // 1. Tải số lượng đơn hàng đang chờ duyệt ban đầu
         adminOrderService.getPendingCount()
             .then((res: any) => {
                 if (res?.data?.count !== undefined) {
@@ -45,15 +42,12 @@ const AdminLayout = () => {
             })
             .catch((err: any) => console.error("Lỗi lấy số lượng đơn hàng chờ duyệt:", err));
 
-        // 2. Kết nối Socket.IO
         const socket = io(SOCKET_URL);
 
-        // Khi có đơn hàng mới (COD hoặc VNPAY thành công)
         socket.on('newOrder', (order: any) => {
             dispatch(incrementPendingOrders());
             playNotificationSound();
 
-            // Phát sự kiện để cập nhật danh sách đơn hàng nếu đang ở trang OrderManagement
             window.dispatchEvent(new CustomEvent('admin_reload_orders', { detail: order }));
 
             const formattedPrice = Number(order.totalPrice || 0).toLocaleString('vi-VN');
@@ -82,7 +76,6 @@ const AdminLayout = () => {
             );
         });
 
-        // Khi trạng thái đơn hàng thay đổi (duyệt, huỷ, ...)
         socket.on('orderStatusChanged', (data: any) => {
             const { status, oldStatus } = data || {};
             if (oldStatus === 'pending' && status !== 'pending') {
@@ -91,13 +84,10 @@ const AdminLayout = () => {
                 dispatch(incrementPendingOrders());
             }
 
-            // Đồng bộ lại danh sách đơn hàng
             window.dispatchEvent(new CustomEvent('admin_reload_orders', { detail: data }));
         });
 
-        // Khi có tin nhắn mới từ khách hàng
         socket.on('newChatMessage', (chat: any) => {
-            // Nếu người dùng đang không ở trong trang chat thì đếm unread và phát chuông/toast
             if (currentPathRef.current !== '/admin/chat') {
                 dispatch(incrementUnreadChat());
                 playNotificationSound();
@@ -135,17 +125,12 @@ const AdminLayout = () => {
         <div className="flex min-h-screen bg-cover bg-center bg-fixed bg-no-repeat bg-slate-100"
             style={{ backgroundImage: "url('/background/background.jpg')" }}
         >
-            {/* Sidebar Cố định bên trái */}
             <Sidebar />
 
-            {/* Phần nội dung chính bên phải */}
             <div className="flex-1 flex flex-col min-w-0">
-                {/* Header trên cùng */}
                 <Header />
 
-                {/* Nội dung thay đổi theo từng trang (Dashboard, Order, Product...) */}
                 <main className="flex-1 p-6 overflow-y-auto">
-                    {/* Bọc Outlet bằng thẻ div để tạo background trắng nếu cần */}
                     <Outlet />
                 </main>
             </div>

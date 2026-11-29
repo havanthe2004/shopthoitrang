@@ -10,7 +10,6 @@ const adminApi = axios.create({
   baseURL: `${API_URL}/api`,
 });
 
-// gắn token 
 adminApi.interceptors.request.use((config) => {
   const adminAccessToken = localStorage.getItem('adminAccessToken');
   if (adminAccessToken) {
@@ -19,13 +18,11 @@ adminApi.interceptors.request.use((config) => {
   return config;
 });
 
-// REFRESH token
 adminApi.interceptors.response.use(
   (response) => response,
   async (error) => {
     const originalRequest = error.config;
 
-    // Tránh vòng lặp vô tận nếu API login hoặc refresh-token bị lỗi 401
     if (
       originalRequest.url === "/admin/auth/login" ||
       originalRequest.url === "/admin/auth/refresh-token" 
@@ -33,7 +30,6 @@ adminApi.interceptors.response.use(
       return Promise.reject(error);
     }
 
-    // Nếu lỗi 401 (Hết hạn Access Token) và chưa thử retry lần nào
     if (error.response?.status === 401 && !originalRequest._retry) {
       originalRequest._retry = true;
 

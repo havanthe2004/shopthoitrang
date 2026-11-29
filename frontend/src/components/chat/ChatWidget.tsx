@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, UIEvent } from 'react';
+import { useState, useEffect, useRef, type UIEvent } from 'react';
 import { io, Socket } from 'socket.io-client';
 import api from '../../services/api';
 import { useSelector } from 'react-redux';
@@ -36,13 +36,11 @@ const ChatWidget: React.FC = () => {
     const [loadingMore, setLoadingMore] = useState(false);
     const [authError, setAuthError] = useState(false);
 
-    // Thông báo tin nhắn chưa đọc bên khách hàng
     const [unreadCount, setUnreadCount] = useState<number>(0);
     const [latestAdminMessage, setLatestAdminMessage] = useState<Message | null>(null);
     const [showToastNotification, setShowToastNotification] = useState<boolean>(false);
     const isOpenRef = useRef(isOpen);
 
-    // Modal chọn sản phẩm
     const [showProductModal, setShowProductModal] = useState(false);
     const [productSearch, setProductSearch] = useState('');
     const [productList, setProductList] = useState<any[]>([]);
@@ -55,7 +53,6 @@ const ChatWidget: React.FC = () => {
 
     const { currentUser } = useSelector((state: RootState) => state.auth);
 
-    // Trích xuất ảnh và giá nhỏ nhất của sản phẩm
     const extractProductDetails = (product: any): { minPrice: number; image: string } => {
         const variants = product.variants || [];
         const allPrices = variants.map((v: any) => parseFloat(v.price) || 0);
@@ -69,7 +66,6 @@ const ChatWidget: React.FC = () => {
         return { minPrice, image };
     };
 
-    // Đồng bộ ref của isOpen để socket callback luôn biết trạng thái đóng/mở
     useEffect(() => {
         isOpenRef.current = isOpen;
         if (isOpen) {
@@ -78,12 +74,11 @@ const ChatWidget: React.FC = () => {
             scrollToBottom();
             if (conversationId && socketRef.current) {
                 socketRef.current.emit('markAsRead', { conversationId, readerType: 'user' });
-                api.patch(`/chat/conversations/${conversationId}/read`, { readerType: 'user' }).catch(() => {});
+                api.patch(`/chat/conversations/${conversationId}/read`, { readerType: 'user' }).catch(() => { });
             }
         }
     }, [isOpen, conversationId]);
 
-    // Khởi tạo cuộc hội thoại và kết nối socket luôn khi user đăng nhập (để nhận thông báo cả khi đóng chat)
     useEffect(() => {
         if (!currentUser) return;
 
@@ -105,29 +100,23 @@ const ChatWidget: React.FC = () => {
                     setUnreadCount(conv.unreadUserCount);
                 }
 
-                // Tải tin nhắn ban đầu
                 await fetchMessages(convId, null);
 
-                // Kết nối socket
                 if (!socketRef.current) {
                     socketRef.current = io(SOCKET_URL);
                     socketRef.current.emit('joinRoom', convId.toString());
 
-                    // Nhận tin nhắn mới
                     socketRef.current.on('newMessage', (msg: Message) => {
                         setMessages(prev => [...prev, msg]);
 
-                        // Nếu là tin nhắn từ admin hoặc AI
                         if (msg.senderType === 'admin') {
                             setLatestAdminMessage(msg);
 
-                            // Nếu đang mở chat thì cuộn xuống và đánh dấu đọc
                             if (isOpenRef.current) {
                                 scrollToBottom();
                                 socketRef.current?.emit('markAsRead', { conversationId: convId, readerType: 'user' });
-                                api.patch(`/chat/conversations/${convId}/read`, { readerType: 'user' }).catch(() => {});
+                                api.patch(`/chat/conversations/${convId}/read`, { readerType: 'user' }).catch(() => { });
                             } else {
-                                // Nếu đang đóng chat thì tăng badge, hiện popover thông báo và phát chuông
                                 setUnreadCount(prev => prev + 1);
                                 setShowToastNotification(true);
                                 playNotificationSound();
@@ -137,7 +126,6 @@ const ChatWidget: React.FC = () => {
                         }
                     });
 
-                    // Lắng nghe sự kiện chuyển đổi chế độ
                     socketRef.current.on('chatModeChanged', (data: { conversationId: number; chatMode: 'ai' | 'staff' }) => {
                         if (data.conversationId === convId) {
                             setChatMode(data.chatMode);
@@ -159,7 +147,6 @@ const ChatWidget: React.FC = () => {
         };
     }, [currentUser]);
 
-    // Tải tin nhắn phân trang
     const fetchMessages = async (convId: number, cursor: string | null) => {
         try {
             setLoadingMore(true);
@@ -222,7 +209,6 @@ const ChatWidget: React.FC = () => {
         }
     }, [isOpen]);
 
-    // Chuyển đổi chế độ chat (AI <-> Nhân viên)
     const handleSwitchMode = (newMode: 'ai' | 'staff') => {
         if (chatMode === newMode || !conversationId) return;
         setChatMode(newMode);
@@ -233,10 +219,9 @@ const ChatWidget: React.FC = () => {
                 chatMode: newMode
             });
         }
-        api.patch(`/chat/conversations/${conversationId}/mode`, { chatMode: newMode }).catch(() => {});
+        api.patch(`/chat/conversations/${conversationId}/mode`, { chatMode: newMode }).catch(() => { });
     };
 
-    // Gửi tin nhắn chữ
     const handleSend = () => {
         if (!inputText.trim()) return;
         if (!conversationId || !socketRef.current || !currentUser) return;
@@ -244,7 +229,7 @@ const ChatWidget: React.FC = () => {
         socketRef.current.emit('sendMessage', {
             conversationId,
             senderType: 'user',
-            senderId: currentUser.id || currentUser.userId,
+            senderId: currentUser.id,
             content: inputText,
             messageType: 'text'
         });
@@ -252,7 +237,6 @@ const ChatWidget: React.FC = () => {
         setInputText('');
     };
 
-    // Tải danh sách sản phẩm khi mở modal chọn sản phẩm
     useEffect(() => {
         if (!showProductModal) return;
 
@@ -277,7 +261,6 @@ const ChatWidget: React.FC = () => {
         return () => clearTimeout(timer);
     }, [showProductModal, productSearch]);
 
-    // Gửi thẻ sản phẩm vào chat
     const handleSendProduct = (product: any) => {
         if (!conversationId || !socketRef.current || !currentUser) return;
 
@@ -294,7 +277,7 @@ const ChatWidget: React.FC = () => {
         socketRef.current.emit('sendMessage', {
             conversationId,
             senderType: 'user',
-            senderId: currentUser.id || currentUser.userId,
+            senderId: currentUser.id,
             content: `Tôi muốn hỏi về sản phẩm "${product.name}"`,
             messageType: 'product',
             productData: productPayload
@@ -309,7 +292,6 @@ const ChatWidget: React.FC = () => {
         <div className="fixed bottom-6 right-6 z-50 font-sans">
             {isOpen ? (
                 <div className="w-[360px] sm:w-[400px] h-[520px] bg-white rounded-2xl shadow-2xl flex flex-col border border-gray-200 overflow-hidden animate-in fade-in zoom-in-95 duration-200">
-                    {/* Header */}
                     <div className="bg-gradient-to-r from-blue-600 to-indigo-700 text-white p-3.5 flex justify-between items-center shadow-md">
                         <div className="flex items-center gap-2.5">
                             <div className="relative">
@@ -325,24 +307,22 @@ const ChatWidget: React.FC = () => {
                                 </p>
                             </div>
                         </div>
-                        <button 
-                            onClick={() => setIsOpen(false)} 
+                        <button
+                            onClick={() => setIsOpen(false)}
                             className="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-colors text-lg"
                         >
                             &times;
                         </button>
                     </div>
 
-                    {/* Thanh chọn chế độ Chat: AI vs Nhân viên */}
                     <div className="bg-slate-100/90 p-1.5 flex gap-1.5 border-b border-gray-200">
                         <button
                             type="button"
                             onClick={() => handleSwitchMode('ai')}
-                            className={`flex-1 py-1.5 px-2.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all shadow-sm ${
-                                chatMode === 'ai'
+                            className={`flex-1 py-1.5 px-2.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all shadow-sm ${chatMode === 'ai'
                                     ? 'bg-white text-blue-600 shadow-sm ring-1 ring-blue-500/20'
                                     : 'text-gray-600 hover:text-gray-900 bg-transparent'
-                            }`}
+                                }`}
                         >
                             <span className="text-sm">🤖</span>
                             <span>Chat với AI</span>
@@ -354,11 +334,10 @@ const ChatWidget: React.FC = () => {
                         <button
                             type="button"
                             onClick={() => handleSwitchMode('staff')}
-                            className={`flex-1 py-1.5 px-2.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all shadow-sm ${
-                                chatMode === 'staff'
+                            className={`flex-1 py-1.5 px-2.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all shadow-sm ${chatMode === 'staff'
                                     ? 'bg-white text-indigo-600 shadow-sm ring-1 ring-indigo-500/20'
                                     : 'text-gray-600 hover:text-gray-900 bg-transparent'
-                            }`}
+                                }`}
                         >
                             <span className="text-sm">👤</span>
                             <span>Chat Nhân viên</span>
@@ -368,8 +347,7 @@ const ChatWidget: React.FC = () => {
                         </button>
                     </div>
 
-                    {/* Chat Body */}
-                    <div 
+                    <div
                         className="flex-1 p-3 overflow-y-auto bg-slate-50/50 flex flex-col gap-2.5 relative"
                         onScroll={handleScroll}
                         ref={chatBodyRef}
@@ -383,8 +361,8 @@ const ChatWidget: React.FC = () => {
                                 <p className="text-xs text-gray-500 mb-4 max-w-[220px]">
                                     Vui lòng đăng nhập lại tài khoản để tiếp tục gửi tin nhắn với shop.
                                 </p>
-                                <a 
-                                    href="/login" 
+                                <a
+                                    href="/login"
                                     className="px-4 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white text-xs font-semibold rounded-xl transition-all shadow-md"
                                 >
                                     Đăng nhập ngay
@@ -406,119 +384,111 @@ const ChatWidget: React.FC = () => {
                                     </div>
                                 )}
 
-                        {messages.map((msg, idx) => {
-                            const isSystem = msg.senderId === 0 && !msg.productData && (msg.content?.includes('Bạn đã chuyển sang chế độ') || msg.content?.includes('🔔') || msg.content?.includes('👤 Bạn đã chuyển') || msg.content?.includes('🤖 Bạn đã chuyển'));
+                                {messages.map((msg, idx) => {
+                                    const isSystem = msg.senderId === 0 && !msg.productData && (msg.content?.includes('Bạn đã chuyển sang chế độ') || msg.content?.includes('🔔') || msg.content?.includes('👤 Bạn đã chuyển') || msg.content?.includes('🤖 Bạn đã chuyển'));
 
-                            // Tin nhắn hệ thống (thông báo chuyển chế độ)
-                            if (isSystem) {
-                                return (
-                                    <div key={idx} className="self-center my-1 px-3 py-1 bg-gray-200/90 text-gray-600 rounded-full text-[11px] text-center max-w-[90%] shadow-xs font-medium">
-                                        {msg.content}
-                                    </div>
-                                );
-                            }
-
-                            const isUser = msg.senderType === 'user';
-                            const isAi = msg.senderType === 'admin' && msg.senderId === 0;
-
-                            // Tin nhắn dạng thẻ Sản Phẩm
-                            if (msg.messageType === 'product' && msg.productData) {
-                                const prod = msg.productData;
-                                return (
-                                    <div 
-                                        key={idx} 
-                                        className={`max-w-[85%] rounded-2xl p-2.5 shadow-sm border ${
-                                            isUser 
-                                                ? 'bg-blue-50/90 border-blue-200 text-gray-800 self-end rounded-br-none' 
-                                                : 'bg-white border-gray-200 text-gray-800 self-start rounded-bl-none'
-                                        }`}
-                                    >
-                                        <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1 flex items-center gap-1">
-                                            <span>🏷️ Sản phẩm quan tâm</span>
-                                        </div>
-                                        <div className="flex gap-2.5 items-center bg-white p-2 rounded-xl border border-gray-100">
-                                            <img 
-                                                src={prod.image} 
-                                                alt={prod.name}
-                                                className="w-16 h-16 object-cover rounded-lg border border-gray-200 flex-shrink-0 bg-gray-50"
-                                                onError={(e) => {
-                                                    (e.target as HTMLImageElement).src = 'https://via.placeholder.com/80';
-                                                }}
-                                            />
-                                            <div className="flex-1 min-w-0">
-                                                <h4 className="text-xs font-bold text-gray-900 line-clamp-2 leading-tight">
-                                                    {prod.name}
-                                                </h4>
-                                                <div className="text-sm font-extrabold text-red-600 mt-1">
-                                                    {Number(prod.price) > 0 
-                                                        ? `${Number(prod.price).toLocaleString('vi-VN')}₫`
-                                                        : 'Liên hệ'}
-                                                </div>
-                                                <a 
-                                                    href={`/product/${prod.slug}`}
-                                                    target="_blank"
-                                                    rel="noreferrer"
-                                                    className="inline-block mt-1 text-[11px] text-blue-600 hover:text-blue-800 font-semibold hover:underline"
-                                                >
-                                                    Xem chi tiết →
-                                                </a>
-                                            </div>
-                                        </div>
-                                        {msg.content && msg.content !== `Tôi muốn hỏi về sản phẩm "${prod.name}"` && (
-                                            <div className="mt-2 text-xs text-gray-700 font-medium">
+                                    if (isSystem) {
+                                        return (
+                                            <div key={idx} className="self-center my-1 px-3 py-1 bg-gray-200/90 text-gray-600 rounded-full text-[11px] text-center max-w-[90%] shadow-xs font-medium">
                                                 {msg.content}
                                             </div>
-                                        )}
-                                    </div>
-                                );
-                            }
+                                        );
+                                    }
 
-                            // Tin nhắn văn bản thông thường
-                            return (
-                                <div 
-                                    key={idx} 
-                                    className={`max-w-[78%] px-3 py-2 rounded-2xl text-xs sm:text-sm shadow-xs ${
-                                        isUser 
-                                            ? 'bg-blue-600 text-white self-end rounded-br-none font-normal' 
-                                            : 'bg-white text-gray-800 border border-gray-200 self-start rounded-bl-none'
-                                    }`}
-                                >
-                                    {!isUser && (
-                                        <div className="text-[10px] font-bold mb-1 flex items-center gap-1 text-gray-500">
-                                            {isAi ? (
-                                                <span className="text-blue-600 flex items-center gap-0.5">🤖 AI Tư vấn</span>
-                                            ) : (
-                                                <span className="text-indigo-600 flex items-center gap-0.5">👤 Nhân viên Shop</span>
+                                    const isUser = msg.senderType === 'user';
+                                    const isAi = msg.senderType === 'admin' && msg.senderId === 0;
+
+                                    if (msg.messageType === 'product' && msg.productData) {
+                                        const prod = msg.productData;
+                                        return (
+                                            <div
+                                                key={idx}
+                                                className={`max-w-[85%] rounded-2xl p-2.5 shadow-sm border ${isUser
+                                                        ? 'bg-blue-50/90 border-blue-200 text-gray-800 self-end rounded-br-none'
+                                                        : 'bg-white border-gray-200 text-gray-800 self-start rounded-bl-none'
+                                                    }`}
+                                            >
+                                                <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1 flex items-center gap-1">
+                                                    <span>🏷️ Sản phẩm quan tâm</span>
+                                                </div>
+                                                <div className="flex gap-2.5 items-center bg-white p-2 rounded-xl border border-gray-100">
+                                                    <img
+                                                        src={prod.image}
+                                                        alt={prod.name}
+                                                        className="w-16 h-16 object-cover rounded-lg border border-gray-200 flex-shrink-0 bg-gray-50"
+                                                        onError={(e) => {
+                                                            (e.target as HTMLImageElement).src = 'https://via.placeholder.com/80';
+                                                        }}
+                                                    />
+                                                    <div className="flex-1 min-w-0">
+                                                        <h4 className="text-xs font-bold text-gray-900 line-clamp-2 leading-tight">
+                                                            {prod.name}
+                                                        </h4>
+                                                        <div className="text-sm font-extrabold text-red-600 mt-1">
+                                                            {Number(prod.price) > 0
+                                                                ? `${Number(prod.price).toLocaleString('vi-VN')}₫`
+                                                                : 'Liên hệ'}
+                                                        </div>
+                                                        <a
+                                                            href={`/product/${prod.slug}`}
+                                                            target="_blank"
+                                                            rel="noreferrer"
+                                                            className="inline-block mt-1 text-[11px] text-blue-600 hover:text-blue-800 font-semibold hover:underline"
+                                                        >
+                                                            Xem chi tiết →
+                                                        </a>
+                                                    </div>
+                                                </div>
+                                                {msg.content && msg.content !== `Tôi muốn hỏi về sản phẩm "${prod.name}"` && (
+                                                    <div className="mt-2 text-xs text-gray-700 font-medium">
+                                                        {msg.content}
+                                                    </div>
+                                                )}
+                                            </div>
+                                        );
+                                    }
+
+                                    return (
+                                        <div
+                                            key={idx}
+                                            className={`max-w-[78%] px-3 py-2 rounded-2xl text-xs sm:text-sm shadow-xs ${isUser
+                                                    ? 'bg-blue-600 text-white self-end rounded-br-none font-normal'
+                                                    : 'bg-white text-gray-800 border border-gray-200 self-start rounded-bl-none'
+                                                }`}
+                                        >
+                                            {!isUser && (
+                                                <div className="text-[10px] font-bold mb-1 flex items-center gap-1 text-gray-500">
+                                                    {isAi ? (
+                                                        <span className="text-blue-600 flex items-center gap-0.5">🤖 AI Tư vấn</span>
+                                                    ) : (
+                                                        <span className="text-indigo-600 flex items-center gap-0.5">👤 Nhân viên Shop</span>
+                                                    )}
+                                                </div>
                                             )}
+                                            <div className="whitespace-pre-wrap leading-relaxed">{msg.content}</div>
                                         </div>
-                                    )}
-                                    <div className="whitespace-pre-wrap leading-relaxed">{msg.content}</div>
-                                </div>
-                            );
-                        })}
-                        <div ref={messagesEndRef} />
+                                    );
+                                })}
+                                <div ref={messagesEndRef} />
                             </>
                         )}
                     </div>
 
-                    {/* Input Footer */}
                     <div className="p-2.5 bg-white border-t border-gray-200 flex items-center gap-1.5">
-                        {/* Nút gửi sản phẩm */}
                         <button
                             type="button"
                             onClick={() => setShowProductModal(prev => !prev)}
-                            className={`p-2 rounded-xl transition-all border flex items-center justify-center flex-shrink-0 ${
-                                showProductModal
+                            className={`p-2 rounded-xl transition-all border flex items-center justify-center flex-shrink-0 ${showProductModal
                                     ? 'bg-blue-50 border-blue-400 text-blue-600'
                                     : 'bg-gray-100 hover:bg-gray-200 text-gray-700 border-gray-200'
-                            }`}
+                                }`}
                             title="Chọn sản phẩm gửi vào chat"
                         >
                             <span className="text-base">🛍️</span>
                         </button>
 
-                        <input 
-                            type="text" 
+                        <input
+                            type="text"
                             className="flex-1 border border-gray-200 rounded-xl px-3 py-2 text-xs sm:text-sm outline-none focus:border-blue-500 transition-colors bg-gray-50/50"
                             placeholder={chatMode === 'ai' ? 'Hỏi AI về size, màu, tồn kho...' : 'Nhắn tin cho nhân viên...'}
                             value={inputText}
@@ -526,7 +496,7 @@ const ChatWidget: React.FC = () => {
                             onKeyDown={(e) => e.key === 'Enter' && handleSend()}
                         />
 
-                        <button 
+                        <button
                             type="button"
                             onClick={handleSend}
                             disabled={!inputText.trim()}
@@ -537,7 +507,6 @@ const ChatWidget: React.FC = () => {
                         </button>
                     </div>
 
-                    {/* Modal chọn sản phẩm gửi đi (đặt ngoài khung cuộn chat để không bị nhảy vị trí cuộn) */}
                     {showProductModal && (
                         <div className="absolute inset-x-0 bottom-0 top-[54px] bg-white z-30 flex flex-col animate-in slide-in-from-bottom-2 duration-200 shadow-2xl">
                             <div className="p-3 border-b border-gray-200 flex justify-between items-center bg-gray-50">
@@ -545,7 +514,7 @@ const ChatWidget: React.FC = () => {
                                     <span>🛍️</span>
                                     <span>Chọn sản phẩm gửi cho shop</span>
                                 </div>
-                                <button 
+                                <button
                                     type="button"
                                     onClick={() => setShowProductModal(false)}
                                     className="text-gray-400 hover:text-gray-700 w-7 h-7 rounded-full hover:bg-gray-200 flex items-center justify-center font-bold text-lg"
@@ -555,7 +524,7 @@ const ChatWidget: React.FC = () => {
                             </div>
 
                             <div className="p-2.5 border-b border-gray-100 bg-white">
-                                <input 
+                                <input
                                     type="text"
                                     value={productSearch}
                                     onChange={(e) => setProductSearch(e.target.value)}
@@ -579,13 +548,13 @@ const ChatWidget: React.FC = () => {
                                 {!loadingProducts && productList.map((p) => {
                                     const { minPrice, image } = extractProductDetails(p);
                                     return (
-                                        <div 
-                                            key={p.productId} 
+                                        <div
+                                            key={p.productId}
                                             className="py-2.5 flex items-center justify-between gap-2.5 hover:bg-gray-50 rounded-xl px-2 transition-colors"
                                         >
-                                            <img 
-                                                src={image} 
-                                                alt={p.name} 
+                                            <img
+                                                src={image}
+                                                alt={p.name}
                                                 className="w-12 h-12 object-cover rounded-lg border border-gray-200 flex-shrink-0"
                                                 onError={(e) => {
                                                     (e.target as HTMLImageElement).src = 'https://via.placeholder.com/60';
@@ -613,9 +582,8 @@ const ChatWidget: React.FC = () => {
                 </div>
             ) : (
                 <div className="flex flex-col items-end">
-                    {/* Toast thông báo tin nhắn mới nổi lên trên nút Chat */}
                     {showToastNotification && latestAdminMessage && (
-                        <div 
+                        <div
                             onClick={() => {
                                 setIsOpen(true);
                                 setShowToastNotification(false);
@@ -656,8 +624,7 @@ const ChatWidget: React.FC = () => {
                         </div>
                     )}
 
-                    {/* Nút tròn Chat với Shop */}
-                    <button 
+                    <button
                         onClick={() => setIsOpen(true)}
                         className="group relative flex items-center gap-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-semibold px-4 py-3 rounded-full shadow-xl hover:shadow-2xl transition-all transform hover:-translate-y-0.5"
                     >
@@ -677,6 +644,7 @@ const ChatWidget: React.FC = () => {
                                 <span className="relative inline-flex rounded-full h-3 w-3 bg-green-500"></span>
                             </span>
                         )}
+
                     </button>
                 </div>
             )}

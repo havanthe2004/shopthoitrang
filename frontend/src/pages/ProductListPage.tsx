@@ -55,7 +55,6 @@ const ProductListPage = () => {
         );
     }
 
-    // Nếu người dùng xem Tất cả sản phẩm (/product-list hoặc /category/all)
     if (isAllProducts) {
         return (
             <div className="min-h-screen bg-slate-50/50">
@@ -96,7 +95,6 @@ const ProductListPage = () => {
 
     return (
         <div className="min-h-screen bg-slate-50/50">
-            {/* Breadcrumb Navigation */}
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 flex items-center gap-2 text-xs uppercase tracking-wider text-neutral-400">
                 <Link to="/" className="hover:text-neutral-900 flex items-center gap-1 transition-colors">
                     <Home className="w-3.5 h-3.5" />
@@ -114,7 +112,6 @@ const ProductListPage = () => {
                 <span className="text-neutral-900 font-bold">{currentCat.name}</span>
             </div>
 
-            {/* Render Danh mục cấp 1 hoặc cấp 2 */}
             {currentCat.parentId === null ? (
                 <CategoryLevel1View category={currentCat} />
             ) : (

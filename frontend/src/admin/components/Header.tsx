@@ -24,7 +24,8 @@ import {
     ChevronRight,
     LogOut,
     X,
-    Store
+    Store,
+    ArrowLeft
 } from 'lucide-react';
 import { FaUserShield } from 'react-icons/fa';
 
@@ -146,17 +147,14 @@ const Header: React.FC = () => {
     const { pendingOrdersCount, unreadChatCount } = useSelector((state: RootState) => state.adminNotification);
     const userRole = currentAdmin?.role || 'staff';
 
-    // States
     const [isProfileOpen, setIsProfileOpen] = useState(false);
     const [isSearchOpen, setIsSearchOpen] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
 
-    // Refs for outside click
     const profileRef = useRef<HTMLDivElement>(null);
     const searchRef = useRef<HTMLDivElement>(null);
     const searchInputRef = useRef<HTMLInputElement>(null);
 
-    // Close popups on click outside
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
             if (profileRef.current && !profileRef.current.contains(event.target as Node)) {
@@ -171,7 +169,6 @@ const Header: React.FC = () => {
         return () => document.removeEventListener('mousedown', handleClickOutside);
     }, []);
 
-    // Shortcut Ctrl+K / Cmd+K to focus search
     useEffect(() => {
         const handleKeyDown = (e: KeyboardEvent) => {
             if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
@@ -188,7 +185,6 @@ const Header: React.FC = () => {
         return () => window.removeEventListener('keydown', handleKeyDown);
     }, []);
 
-    // Current page info matching
     const currentPage = useMemo(() => {
         const path = location.pathname;
         if (path.startsWith('/admin/products/edit')) {
@@ -210,7 +206,6 @@ const Header: React.FC = () => {
         };
     }, [location.pathname]);
 
-    // Role display information
     const getRoleBadge = (role?: string) => {
         switch (role) {
             case 'admin':
@@ -237,7 +232,6 @@ const Header: React.FC = () => {
 
     const roleInfo = getRoleBadge(userRole);
 
-    // Filter search items
     const searchResults = useMemo(() => {
         if (!searchQuery.trim()) {
             return MENU_ROUTES.filter(item => !item.roles || item.roles.includes(userRole));
@@ -273,13 +267,27 @@ const Header: React.FC = () => {
 
     return (
         <header className="h-20 bg-white/85 backdrop-blur-xl border-b border-gray-200/70 flex items-center justify-between px-6 lg:px-8 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.04)] sticky top-0 z-30 font-sans transition-all">
-            {/* 1. LEFT: DYNAMIC PAGE TITLE & BREADCRUMB */}
-            <div className="flex items-center gap-4 min-w-0">
+            <div className="flex items-center gap-3.5 min-w-0">
+                <button
+                    type="button"
+                    onClick={() => {
+                        if (window.history.state && window.history.state.idx > 0) {
+                            navigate(-1);
+                        } else {
+                            navigate('/admin/dashboard');
+                        }
+                    }}
+                    className="w-10 h-10 rounded-xl bg-gray-100/90 hover:bg-neutral-900 text-gray-700 hover:text-white flex items-center justify-center transition-all duration-200 hover:-translate-x-0.5 border border-gray-200 shadow-2xs hover:shadow-xs shrink-0 group focus:outline-none"
+                    title="Quay lại trang trước (Alt + ←)"
+                    aria-label="Quay lại trang trước"
+                >
+                    <ArrowLeft size={18} className="transition-transform group-hover:-translate-x-0.5" />
+                </button>
+
                 <div className="w-11 h-11 rounded-xl bg-gradient-to-tr from-red-600 to-rose-500 text-white flex items-center justify-center shadow-md shadow-red-500/20 shrink-0">
                     <CurrentIcon size={22} className="stroke-[2.2]" />
                 </div>
                 <div className="flex flex-col min-w-0">
-                    {/* Breadcrumbs */}
                     <div className="flex items-center gap-1.5 text-xs text-gray-500 font-medium">
                         <Link to="/admin/dashboard" className="hover:text-red-600 transition-colors">
                             Admin
@@ -292,14 +300,12 @@ const Header: React.FC = () => {
                         </span>
                     </div>
 
-                    {/* Page Title */}
                     <h1 className="text-lg lg:text-xl font-black text-gray-900 tracking-tight leading-snug truncate mt-0.5">
                         {currentPage.title}
                     </h1>
                 </div>
             </div>
 
-            {/* 2. CENTER: QUICK SEARCH / COMMAND PALETTE */}
             <div className="hidden md:flex items-center flex-1 max-w-md mx-6 relative" ref={searchRef}>
                 <div className="relative w-full">
                     <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
@@ -327,7 +333,6 @@ const Header: React.FC = () => {
                     )}
                 </div>
 
-                {/* SEARCH RESULTS DROPDOWN */}
                 {isSearchOpen && (
                     <div className="absolute top-full left-0 right-0 mt-2 bg-white rounded-2xl shadow-2xl border border-gray-100 overflow-hidden z-50 animate-in fade-in slide-in-from-top-2 duration-150">
                         <div className="p-2 border-b border-gray-100 bg-gray-50/60 flex items-center justify-between text-[11px] font-bold text-gray-500 uppercase tracking-wider">
@@ -378,9 +383,7 @@ const Header: React.FC = () => {
                 )}
             </div>
 
-            {/* 3. RIGHT: ACTIONS & USER PROFILE */}
             <div className="flex items-center gap-2.5 sm:gap-3.5">
-                {/* Storefront Link Button */}
                 <a
                     href="/"
                     target="_blank"
@@ -393,7 +396,6 @@ const Header: React.FC = () => {
                     <ExternalLink size={12} className="text-gray-400 group-hover:text-red-500 ml-0.5" />
                 </a>
 
-                {/* Quick Orders Button */}
                 <button
                     type="button"
                     onClick={() => navigate('/admin/orders')}
@@ -408,7 +410,6 @@ const Header: React.FC = () => {
                     )}
                 </button>
 
-                {/* Quick Chat Button */}
                 <button
                     type="button"
                     onClick={() => navigate('/admin/chat')}
@@ -425,10 +426,8 @@ const Header: React.FC = () => {
                     )}
                 </button>
 
-                {/* Divider */}
                 <div className="h-8 w-px bg-gray-200/80 mx-1 hidden sm:block" />
 
-                {/* 4. ADMIN USER PROFILE DROPDOWN */}
                 <div className="relative" ref={profileRef}>
                     <button
                         type="button"
@@ -439,7 +438,6 @@ const Header: React.FC = () => {
                                 : 'border-transparent hover:border-gray-200/80 hover:bg-white shadow-none'
                         }`}
                     >
-                        {/* Avatar */}
                         <div className="relative shrink-0">
                             <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-gray-900 text-white flex items-center justify-center text-lg overflow-hidden border-2 border-white shadow-sm ring-1 ring-gray-100">
                                 {currentAdmin?.avatar ? (
@@ -462,7 +460,6 @@ const Header: React.FC = () => {
                             <span className={`absolute -bottom-0.5 -right-0.5 w-3 h-3 ${roleInfo.dotColor} rounded-full ring-2 ring-white`} />
                         </div>
 
-                        {/* Name & Role Text */}
                         <div className="hidden sm:flex flex-col text-left justify-center min-w-[90px]">
                             <div className="flex items-center gap-1.5">
                                 <span className="text-xs font-black text-gray-900 truncate max-w-[110px]">
@@ -484,10 +481,8 @@ const Header: React.FC = () => {
                         />
                     </button>
 
-                    {/* USER PROFILE DROPDOWN MENU */}
                     {isProfileOpen && (
                         <div className="absolute right-0 mt-3 w-72 bg-white rounded-2xl shadow-2xl border border-gray-100 overflow-hidden z-50 animate-in fade-in slide-in-from-top-2 duration-150">
-                            {/* Profile Header Summary */}
                             <div className="p-4 bg-gradient-to-br from-gray-900 to-slate-800 text-white">
                                 <div className="flex items-center gap-3">
                                     <div className="w-12 h-12 rounded-xl bg-white/10 border border-white/20 overflow-hidden flex items-center justify-center shrink-0">
@@ -522,7 +517,6 @@ const Header: React.FC = () => {
                                 </div>
                             </div>
 
-                            {/* Menu Links */}
                             <div className="p-2 space-y-1">
                                 <button
                                     type="button"
@@ -578,7 +572,6 @@ const Header: React.FC = () => {
 
                             <div className="border-t border-gray-100 my-1" />
 
-                            {/* Logout Action */}
                             <div className="p-2">
                                 <button
                                     type="button"

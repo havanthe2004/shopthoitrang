@@ -1,6 +1,6 @@
-import React, { useEffect, useState, useMemo } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { fetchOrders } from '../redux/slices/orderSlice';
 import { orderService } from '../services/orderService';
 import type { RootState, AppDispatch } from '../redux/store';
@@ -22,15 +22,12 @@ import {
     Phone,
     CreditCard,
     AlertCircle,
-    ExternalLink,
     X,
-    FileText,
     Copy,
     Check,
     ShoppingBag,
     Loader2,
     Calendar,
-    ArrowUpRight,
     ShieldCheck
 } from 'lucide-react';
 
@@ -40,6 +37,7 @@ const statusTabs = [
     { key: 'approved', label: 'Đã duyệt', icon: <ShieldCheck className="w-4 h-4" /> },
     { key: 'shipping', label: 'Đang giao', icon: <Truck className="w-4 h-4" /> },
     { key: 'completed', label: 'Hoàn tất', icon: <CheckCircle2 className="w-4 h-4" /> },
+    { key: 'delivery_failed', label: 'Giao thất bại', icon: <XCircle className="w-4 h-4" /> },
     { key: 'cancelled', label: 'Đã hủy', icon: <XCircle className="w-4 h-4" /> },
     { key: 'returned', label: 'Trả hàng', icon: <RotateCcw className="w-4 h-4" /> },
 ];
@@ -50,6 +48,7 @@ const translateStatus = (status: string) => {
         case 'approved': return 'Đã xác nhận';
         case 'shipping': return 'Đang giao hàng';
         case 'completed': return 'Giao thành công';
+        case 'delivery_failed': return 'Giao thất bại';
         case 'cancelled': return 'Đã hủy';
         case 'returned': return 'Hoàn trả';
         default: return status;
@@ -66,6 +65,8 @@ const getStatusBadge = (status: string) => {
             return 'bg-indigo-50 text-indigo-700 border-indigo-200/80';
         case 'completed':
             return 'bg-emerald-50 text-emerald-700 border-emerald-200/80';
+        case 'delivery_failed':
+            return 'bg-amber-50 text-amber-800 border-amber-300/80';
         case 'cancelled':
             return 'bg-red-50 text-red-700 border-red-200/80';
         case 'returned':
@@ -85,7 +86,6 @@ const getPaymentMethodLabel = (method: string) => {
 
 const OrderHistory = () => {
     const dispatch = useDispatch<AppDispatch>();
-    const navigate = useNavigate();
     const { orders, loading, totalPages } = useSelector((state: RootState) => state.orders);
     const { currentUser } = useSelector((state: RootState) => state.auth);
 
@@ -94,7 +94,6 @@ const OrderHistory = () => {
     const [searchKeyword, setSearchKeyword] = useState('');
     const [copiedOrderId, setCopiedOrderId] = useState<number | null>(null);
 
-    // Modals
     const [detailOrder, setDetailOrder] = useState<any | null>(null);
     const [cancelOrderId, setCancelOrderId] = useState<number | null>(null);
     const [isCancelling, setIsCancelling] = useState(false);
@@ -152,7 +151,6 @@ const OrderHistory = () => {
         }
     };
 
-    // Filter orders by search keyword (Order ID or Product name)
     const filteredOrders = useMemo(() => {
         if (!orders || !Array.isArray(orders)) return [];
         if (!searchKeyword.trim()) return orders;
@@ -168,7 +166,6 @@ const OrderHistory = () => {
 
     return (
         <div className="min-h-screen bg-slate-50/70 pb-20">
-            {/* 1. Breadcrumbs */}
             <div className="bg-white border-b border-gray-200/80 sticky top-16 md:top-24 z-30 shadow-2xs">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between">
                     <div className="flex items-center gap-2 text-xs font-semibold text-gray-500">
@@ -195,7 +192,6 @@ const OrderHistory = () => {
             </div>
 
             <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-6 md:pt-8 space-y-6">
-                {/* 2. Top Banner Card */}
                 <div className="bg-white rounded-3xl p-6 md:p-8 shadow-sm border border-gray-100 flex flex-col md:flex-row md:items-center justify-between gap-6">
                     <div className="space-y-1.5">
                         <div className="flex items-center gap-3">
@@ -213,7 +209,6 @@ const OrderHistory = () => {
                         </div>
                     </div>
 
-                    {/* Search order input */}
                     <div className="w-full md:w-80 relative">
                         <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
                         <input
@@ -235,7 +230,6 @@ const OrderHistory = () => {
                     </div>
                 </div>
 
-                {/* 3. Horizontal Status Tabs */}
                 <div className="bg-white rounded-2xl p-2 shadow-sm border border-gray-100 overflow-x-auto no-scrollbar">
                     <div className="flex items-center gap-1.5 min-w-max">
                         {statusTabs.map((tab) => {
@@ -259,7 +253,6 @@ const OrderHistory = () => {
                     </div>
                 </div>
 
-                {/* 4. Orders List */}
                 {loading ? (
                     <div className="flex flex-col items-center justify-center py-24 text-gray-400 bg-white rounded-3xl border border-gray-100">
                         <Loader2 className="w-8 h-8 animate-spin text-red-600 mb-3" />
@@ -312,7 +305,6 @@ const OrderHistory = () => {
                                     key={order.orderId}
                                     className="bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-md transition-all duration-300"
                                 >
-                                    {/* Order Card Top Bar */}
                                     <div className="px-6 py-4 bg-gray-50/70 border-b border-gray-100 flex flex-wrap items-center justify-between gap-3">
                                         <div className="flex flex-wrap items-center gap-3">
                                             <div className="flex items-center gap-2 font-black text-gray-900 tracking-tight text-sm">
@@ -340,13 +332,11 @@ const OrderHistory = () => {
                                         </div>
 
                                         <div className="flex items-center gap-2.5">
-                                            {/* Payment Method Badge */}
                                             <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-gray-100 text-gray-600 border border-gray-200">
                                                 <CreditCard className="w-3 h-3 text-gray-400" />
                                                 <span>{getPaymentMethodLabel(order.paymentMethod)}</span>
                                             </span>
 
-                                            {/* Status Badge */}
                                             <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold border tracking-wide uppercase ${getStatusBadge(order.status)}`}>
                                                 <span className="w-1.5 h-1.5 rounded-full bg-current animate-pulse" />
                                                 <span>{translateStatus(order.status)}</span>
@@ -354,13 +344,17 @@ const OrderHistory = () => {
                                         </div>
                                     </div>
 
-                                    {/* Order Items List */}
                                     <div className="p-6 divide-y divide-gray-100">
                                         {order.items?.map((item: any) => {
-                                            const itemImage = item.variant?.color?.images?.[0]?.url
-                                                ? getImageUrl(item.variant.color.images[0].url)
-                                                : '/placeholder.jpg';
+                                            const itemImage = item.image
+                                                ? getImageUrl(item.image)
+                                                : item.variant?.color?.images?.[0]?.url
+                                                    ? getImageUrl(item.variant.color.images[0].url)
+                                                    : '/placeholder.jpg';
                                             const productSlug = item.variant?.product?.slug;
+                                            const productName = item.productName || item.variant?.product?.name || "Sản phẩm thời trang";
+                                            const colorName = item.colorName || item.variant?.color?.color || item.variant?.color?.name || 'Mặc định';
+                                            const sizeName = item.size || item.variant?.size || item.variant?.size?.name || 'Freesize';
 
                                             return (
                                                 <div
@@ -374,7 +368,7 @@ const OrderHistory = () => {
                                                         >
                                                             <img
                                                                 src={itemImage}
-                                                                alt={item.variant?.product?.name || "Product"}
+                                                                alt={productName}
                                                                 className="w-full h-full object-cover"
                                                                 onError={(e: any) => {
                                                                     e.currentTarget.src = "/placeholder.jpg";
@@ -387,12 +381,12 @@ const OrderHistory = () => {
                                                                 to={productSlug ? `/product/${productSlug}` : '#'}
                                                                 className="text-xs md:text-sm font-bold text-gray-900 group-hover:text-red-600 transition-colors line-clamp-2"
                                                             >
-                                                                {item.variant?.product?.name || "Sản phẩm thời trang"}
+                                                                {productName}
                                                             </Link>
 
                                                             <div className="flex flex-wrap items-center gap-2 pt-0.5">
                                                                 <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-gray-100 text-gray-600">
-                                                                    Phân loại: {item.variant?.color?.name || 'Mặc định'} / {item.variant?.size?.name || 'Freesize'}
+                                                                    Phân loại: {colorName} / {sizeName}
                                                                 </span>
                                                                 <span className="text-xs font-bold text-gray-400">
                                                                     x{item.quantity}
@@ -411,7 +405,6 @@ const OrderHistory = () => {
                                         })}
                                     </div>
 
-                                    {/* Order Card Footer */}
                                     <div className="px-6 py-4 bg-gray-50/50 border-t border-gray-100 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
                                         <div className="flex items-baseline gap-2">
                                             <span className="text-xs font-semibold text-gray-400 uppercase tracking-wider">
@@ -423,7 +416,6 @@ const OrderHistory = () => {
                                         </div>
 
                                         <div className="flex flex-wrap items-center gap-2.5 w-full md:w-auto justify-end">
-                                            {/* Order Detail Button */}
                                             <button
                                                 type="button"
                                                 onClick={() => setDetailOrder(order)}
@@ -432,7 +424,6 @@ const OrderHistory = () => {
                                                 Xem chi tiết
                                             </button>
 
-                                            {/* Cancel Order Button */}
                                             {isPending && (
                                                 <button
                                                     type="button"
@@ -443,25 +434,26 @@ const OrderHistory = () => {
                                                 </button>
                                             )}
 
-                                            {/* Return Order Button */}
                                             {isCompleted && (
-                                                <button
-                                                    type="button"
-                                                    onClick={() => setReturnOrderId(order.orderId)}
-                                                    className="px-4 py-2.5 rounded-xl border border-orange-200 bg-orange-50 text-xs font-bold text-orange-700 hover:bg-orange-600 hover:text-white transition shadow-2xs"
-                                                >
-                                                    Yêu cầu trả hàng
-                                                </button>
+                                                (() => {
+                                                    const isOver7Days = order.createdAt &&
+                                                        (Math.abs(new Date().getTime() - new Date(order.createdAt).getTime()) / (1000 * 60 * 60 * 24)) > 7;
+                                                    return isOver7Days ? (
+                                                        <span className="px-3 py-2 rounded-xl bg-gray-100 text-[11px] font-semibold text-gray-400">
+                                                            Hết hạn trả hàng (quá 7 ngày)
+                                                        </span>
+                                                    ) : (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => setReturnOrderId(order.orderId)}
+                                                            className="px-4 py-2.5 rounded-xl border border-orange-200 bg-orange-50 text-xs font-bold text-orange-700 hover:bg-orange-600 hover:text-white transition shadow-2xs cursor-pointer"
+                                                        >
+                                                            Yêu cầu trả hàng
+                                                        </button>
+                                                    );
+                                                })()
                                             )}
 
-                                            {/* Reorder / Shop Button */}
-                                            {/* <Link
-                                                to="/product-list"
-                                                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-neutral-900 text-white text-xs font-bold hover:bg-red-600 transition shadow-xs"
-                                            >
-                                                <span>Mua lại</span>
-                                                <ArrowUpRight className="w-3.5 h-3.5" />
-                                            </Link> */}
                                         </div>
                                     </div>
                                 </div>
@@ -470,7 +462,6 @@ const OrderHistory = () => {
                     </div>
                 )}
 
-                {/* 5. Pagination */}
                 {totalPages > 1 && !loading && (
                     <div className="flex justify-center items-center gap-2 pt-8 pb-4">
                         <button
@@ -512,7 +503,6 @@ const OrderHistory = () => {
                 )}
             </div>
 
-            {/* 6. Order Detail Modal */}
             {detailOrder && (
                 <div className="fixed inset-0 z-[1000] flex items-center justify-center p-4">
                     <div
@@ -520,7 +510,6 @@ const OrderHistory = () => {
                         onClick={() => setDetailOrder(null)}
                     />
                     <div className="relative w-full max-w-2xl bg-white rounded-3xl shadow-2xl border border-gray-100 overflow-hidden z-10 max-h-[90vh] flex flex-col animate-in zoom-in-95 duration-200">
-                        {/* Modal Header */}
                         <div className="px-6 py-5 border-b border-gray-100 flex items-center justify-between bg-gray-50/80">
                             <div>
                                 <h3 className="text-base font-black text-gray-900 uppercase tracking-tight">
@@ -539,9 +528,7 @@ const OrderHistory = () => {
                             </button>
                         </div>
 
-                        {/* Modal Scrollable Content */}
                         <div className="p-6 overflow-y-auto space-y-6 flex-1">
-                            {/* Status Banner */}
                             <div className="flex items-center justify-between p-4 bg-gray-50 rounded-2xl border border-gray-100">
                                 <span className="text-xs font-bold text-gray-500 uppercase">Trạng thái đơn hàng</span>
                                 <span className={`px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wide border ${getStatusBadge(detailOrder.status)}`}>
@@ -549,7 +536,6 @@ const OrderHistory = () => {
                                 </span>
                             </div>
 
-                            {/* Recipient & Shipping Information */}
                             <div className="space-y-3">
                                 <h4 className="text-xs font-black text-gray-900 uppercase tracking-wider flex items-center gap-2">
                                     <MapPin className="w-4 h-4 text-red-600" />
@@ -574,37 +560,46 @@ const OrderHistory = () => {
                                 </div>
                             </div>
 
-                            {/* Items List */}
                             <div className="space-y-3">
                                 <h4 className="text-xs font-black text-gray-900 uppercase tracking-wider flex items-center gap-2">
                                     <Package className="w-4 h-4 text-red-600" />
                                     <span>Sản phẩm trong đơn ({detailOrder.items?.length || 0})</span>
                                 </h4>
                                 <div className="divide-y divide-gray-100 border border-gray-100 rounded-2xl overflow-hidden">
-                                    {detailOrder.items?.map((item: any) => (
-                                        <div key={item.orderItemId || Math.random()} className="p-3.5 flex items-center gap-3.5">
-                                            <img
-                                                src={item.variant?.color?.images?.[0]?.url ? getImageUrl(item.variant.color.images[0].url) : '/placeholder.jpg'}
-                                                className="w-12 h-14 object-cover rounded-xl border border-gray-100 shrink-0"
-                                                alt="Thumb"
-                                            />
-                                            <div className="flex-1 min-w-0">
-                                                <h5 className="text-xs font-bold text-gray-900 truncate">
-                                                    {item.variant?.product?.name}
-                                                </h5>
-                                                <p className="text-[11px] text-gray-400 mt-0.5">
-                                                    {item.variant?.color?.name} / {item.variant?.size?.name} • x{item.quantity}
-                                                </p>
+                                    {detailOrder.items?.map((item: any) => {
+                                        const itemImage = item.image
+                                            ? getImageUrl(item.image)
+                                            : item.variant?.color?.images?.[0]?.url
+                                                ? getImageUrl(item.variant.color.images[0].url)
+                                                : '/placeholder.jpg';
+                                        const productName = item.productName || item.variant?.product?.name || "Sản phẩm thời trang";
+                                        const colorName = item.colorName || item.variant?.color?.color || item.variant?.color?.name || 'Mặc định';
+                                        const sizeName = item.size || item.variant?.size || item.variant?.size?.name || 'Freesize';
+
+                                        return (
+                                            <div key={item.orderItemId || Math.random()} className="p-3.5 flex items-center gap-3.5">
+                                                <img
+                                                    src={itemImage}
+                                                    className="w-12 h-14 object-cover rounded-xl border border-gray-100 shrink-0"
+                                                    alt={productName}
+                                                />
+                                                <div className="flex-1 min-w-0">
+                                                    <h5 className="text-xs font-bold text-gray-900 truncate">
+                                                        {productName}
+                                                    </h5>
+                                                    <p className="text-[11px] text-gray-400 mt-0.5">
+                                                        {colorName} / {sizeName} • x{item.quantity}
+                                                    </p>
+                                                </div>
+                                                <div className="text-xs font-black text-gray-900">
+                                                    {Number(item.price).toLocaleString('vi-VN')}₫
+                                                </div>
                                             </div>
-                                            <div className="text-xs font-black text-gray-900">
-                                                {Number(item.price).toLocaleString('vi-VN')}₫
-                                            </div>
-                                        </div>
-                                    ))}
+                                        );
+                                    })}
                                 </div>
                             </div>
 
-                            {/* Payment Summary */}
                             <div className="space-y-2 p-4 bg-gray-50 rounded-2xl border border-gray-100 text-xs">
                                 <div className="flex justify-between text-gray-500">
                                     <span>Hình thức thanh toán</span>
@@ -625,7 +620,6 @@ const OrderHistory = () => {
                             </div>
                         </div>
 
-                        {/* Modal Footer */}
                         <div className="px-6 py-4 border-t border-gray-100 bg-gray-50 flex justify-end">
                             <button
                                 type="button"
@@ -639,7 +633,6 @@ const OrderHistory = () => {
                 </div>
             )}
 
-            {/* 7. Cancel Order Modal */}
             {cancelOrderId && (
                 <div className="fixed inset-0 z-[1000] flex items-center justify-center p-4">
                     <div
@@ -687,7 +680,6 @@ const OrderHistory = () => {
                 </div>
             )}
 
-            {/* 8. Return Order Modal */}
             {returnOrderId && (
                 <div className="fixed inset-0 z-[1000] flex items-center justify-center p-4">
                     <div

@@ -10,8 +10,8 @@ export const adminOrderService = {
     },
     
 
-    updateStatus: (id: number, newStatus: string) => {
-        return adminApi.patch(`/admin/orders/status/${id}`, { newStatus });
+    updateStatus: (id: number, newStatus: string, cancelReason?: string) => {
+        return adminApi.patch(`/admin/orders/status/${id}`, { newStatus, cancelReason });
     },
 
     updatePayment: (id: number, newPaymentStatus: string) => {

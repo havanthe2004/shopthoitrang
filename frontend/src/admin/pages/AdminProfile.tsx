@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useRef } from 'react';
-import { useDispatch } from 'react-redux'; // Thêm để cập nhật Header
+import { useDispatch } from 'react-redux'; 
 import { adminProfileService } from '../services/adminProfileService';
 import { adminProfileSchema } from '../../schemas/adminProfile.schema';
 import  { updateAdminInfo } from '../../redux/slices/adminAuthSlice'; 
@@ -11,9 +11,8 @@ import { toast } from 'react-toastify';
 
 const AdminProfile = () => {
     const BASE_URL = import.meta.env.VITE_API_KEY;
-    const dispatch = useDispatch(); // Khởi tạo dispatch
+    const dispatch = useDispatch(); 
 
-    // State quản lý thông tin hồ sơ
     const [profile, setProfile] = useState({
         username: '',
         phone: '',
@@ -21,14 +20,12 @@ const AdminProfile = () => {
         role: ''
     });
 
-    // State quản lý mật khẩu
     const [passwords, setPasswords] = useState({
         oldPassword: '',
         newPassword: '',
         confirmPassword: ''
     });
 
-    // State quản lý file và giao diện
     const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
     const [selectedFile, setSelectedFile] = useState<File | null>(null);
     const [loading, setLoading] = useState(false);
@@ -37,7 +34,6 @@ const AdminProfile = () => {
 
     const fileInputRef = useRef<HTMLInputElement>(null);
 
-    // 1. Tải thông tin Admin khi vào trang
     const loadProfile = async () => {
         try {
             setFetching(true);
@@ -59,7 +55,6 @@ const AdminProfile = () => {
         loadProfile();
     }, []);
 
-    // 2. Xử lý khi chọn file ảnh mới
     const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
         if (file) {
@@ -71,12 +66,10 @@ const AdminProfile = () => {
         }
     };
 
-    // 3. Xử lý Submit Form
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setErrors({});
 
-        // 1. Validate bằng Zod
         const validate = adminProfileSchema.safeParse({
             username: profile.username,
             phone: profile.phone,
@@ -86,7 +79,6 @@ const AdminProfile = () => {
         if (!validate.success) {
             const formattedErrors: any = {};
             
-            // Sửa lỗi forEach: Truy cập an toàn vào issues
             if (validate.error && validate.error.issues) {
                 validate.error.issues.forEach((issue) => {
                     const path = issue.path[0];
@@ -117,7 +109,7 @@ const AdminProfile = () => {
             setPasswords({ oldPassword: '', newPassword: '', confirmPassword: '' });
             setSelectedFile(null);
             setAvatarPreview(null);
-            loadProfile(); // Load lại state local
+            loadProfile(); 
             
         } catch (error: any) {
             toast.error(error.response?.data?.message || "Lỗi cập nhật");
@@ -141,7 +133,6 @@ const AdminProfile = () => {
         <div className="p-8 bg-[#F1F5F9] min-h-screen font-sans text-slate-700">
             <div className="max-w-5xl mx-auto">
 
-                {/* Header UI */}
                 <div className="flex items-center justify-between mb-10">
                     <div className="flex items-center gap-4">
                         <div className="w-14 h-14 bg-indigo-600 rounded-2xl flex items-center justify-center text-white shadow-xl shadow-indigo-200">
@@ -155,7 +146,6 @@ const AdminProfile = () => {
                 </div>
 
                 <div className="grid grid-cols-12 gap-8">
-                    {/* Cột Trái: Avatar */}
                     <div className="col-span-12 lg:col-span-4 space-y-6">
                         <div className="bg-white p-8 rounded-[2.5rem] shadow-xl border border-slate-200 text-center relative overflow-hidden">
                             <div className="absolute top-0 right-0 p-4">
@@ -195,7 +185,6 @@ const AdminProfile = () => {
                         </div>
                     </div>
 
-                    {/* Cột Phải: Form */}
                     <div className="col-span-12 lg:col-span-8">
                         <form onSubmit={handleSubmit} className="bg-white p-10 rounded-[3rem] shadow-xl border border-slate-200 space-y-10">
                             
@@ -231,7 +220,6 @@ const AdminProfile = () => {
                                 </div>
                             </div>
 
-                            {/* Section: Mật khẩu */}
                             <div className="space-y-6 pt-10 border-t border-slate-100">
                                 <div className="flex items-center gap-2 mb-2">
                                     <Lock className="text-indigo-600" size={18} />

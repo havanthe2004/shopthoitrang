@@ -32,7 +32,6 @@ import {
 import { getImageUrl } from '../utils/imageUrl';
 import { getWebsiteConfig } from '../services/configServise';
 
-
 const CartPage = () => {
     const { cartItems, loading } = useSelector((state: RootState) => state.cart);
     const { currentUser } = useSelector((state: RootState) => state.auth);
@@ -54,7 +53,6 @@ const CartPage = () => {
             .catch(() => {});
     }, []);
 
-    // State cho Modal xác nhận xóa
     const [deleteModal, setDeleteModal] = useState<{
         isOpen: boolean;
         type: 'single' | 'selected';
@@ -64,7 +62,6 @@ const CartPage = () => {
         type: 'single'
     });
 
-    // Lấy giỏ hàng từ server khi mount hoặc thay đổi phân trang (nếu đã đăng nhập)
     useEffect(() => {
         if (!currentUser) return;
 
@@ -76,13 +73,11 @@ const CartPage = () => {
                 }
             })
             .catch(() => {
-                // Xử lý im lặng nếu lỗi mạng hoặc token
             });
 
         setSelectedIds([]);
     }, [currentUser, dispatch, page, limit]);
 
-    // Tính toán các thông số từ sản phẩm được chọn
     const { selectedTotal, selectedCount, selectedItemsData } = useMemo(() => {
         const selectedItems = cartItems.filter((item: ICartItem) =>
             selectedIds.includes(item.productVariantId)
@@ -100,27 +95,32 @@ const CartPage = () => {
         };
     }, [cartItems, selectedIds]);
 
-    const isAllSelected = cartItems.length > 0 && selectedIds.length === cartItems.length;
+    const availableItems = useMemo(() => {
+        return cartItems.filter((item: ICartItem) => item.isAvailable !== false);
+    }, [cartItems]);
 
-    // Chọn / Bỏ chọn từng sản phẩm
-    const handleToggleSelect = (variantId: number) => {
+    const isAllSelected = availableItems.length > 0 && selectedIds.length === availableItems.length;
+
+    const handleToggleSelect = (item: ICartItem) => {
+        if (item.isAvailable === false) {
+            toast.warning(`Sản phẩm "${item.name}" hiện đã bị ẩn hoặc ngừng kinh doanh!`);
+            return;
+        }
         setSelectedIds(prev =>
-            prev.includes(variantId)
-                ? prev.filter(id => id !== variantId)
-                : [...prev, variantId]
+            prev.includes(item.productVariantId)
+                ? prev.filter(id => id !== item.productVariantId)
+                : [...prev, item.productVariantId]
         );
     };
 
-    // Chọn / Bỏ chọn tất cả
     const handleToggleSelectAll = () => {
         if (isAllSelected) {
             setSelectedIds([]);
         } else {
-            setSelectedIds(cartItems.map(item => item.productVariantId));
+            setSelectedIds(availableItems.map(item => item.productVariantId));
         }
     };
 
-    // Cập nhật số lượng
     const handleUpdateQuantity = async (
         productVariantId: number,
         currentQty: number,
@@ -149,7 +149,6 @@ const CartPage = () => {
         }
     };
 
-    // Mở modal xác nhận xóa 1 sản phẩm
     const promptRemoveItem = (item: ICartItem) => {
         setDeleteModal({
             isOpen: true,
@@ -158,7 +157,6 @@ const CartPage = () => {
         });
     };
 
-    // Mở modal xác nhận xóa tất cả sản phẩm đã chọn
     const promptRemoveSelected = () => {
         if (selectedIds.length === 0) return;
         setDeleteModal({
@@ -167,7 +165,6 @@ const CartPage = () => {
         });
     };
 
-    // Thực hiện xóa khi xác nhận trong Modal
     const handleConfirmDelete = async () => {
         if (deleteModal.type === 'single' && deleteModal.item) {
             const variantId = deleteModal.item.productVariantId;
@@ -192,10 +189,15 @@ const CartPage = () => {
         setDeleteModal({ isOpen: false, type: 'single' });
     };
 
-    // Điều hướng tới Checkout
     const handleGoToCheckout = () => {
         if (selectedIds.length === 0) {
             toast.warning("Vui lòng chọn ít nhất một sản phẩm để thanh toán!");
+            return;
+        }
+
+        const hiddenItems = selectedItemsData.filter(item => item.isAvailable === false);
+        if (hiddenItems.length > 0) {
+            toast.error(`Sản phẩm "${hiddenItems[0].name}" hiện đã bị ẩn hoặc ngừng kinh doanh. Vui lòng bỏ chọn khỏi danh sách thanh toán!`);
             return;
         }
 
@@ -208,15 +210,10 @@ const CartPage = () => {
         });
     };
 
-    // Format tiền tệ chuẩn VND
     const formatPrice = (amount: number) => {
         return new Intl.NumberFormat('vi-VN').format(amount) + '₫';
     };
 
-
-    // ==========================================
-    // 1. TRƯỜNG HỢP CHƯA ĐĂNG NHẬP (GUEST VIEW)
-    // ==========================================
     if (!currentUser) {
         return (
             <div className="min-h-[75vh] flex items-center justify-center px-4 py-16">
@@ -260,9 +257,6 @@ const CartPage = () => {
         );
     }
 
-    // ==========================================
-    // 2. TRẠNG THÁI GIỎ HÀNG TRỐNG (EMPTY STATE)
-    // ==========================================
     if (cartItems.length === 0 && !loading) {
         return (
             <div className="min-h-[75vh] flex items-center justify-center px-4 py-16">
@@ -299,14 +293,10 @@ const CartPage = () => {
         );
     }
 
-    // ==========================================
-    // 3. GIAO DIỆN CHÍNH CỦA GIỎ HÀNG
-    // ==========================================
     return (
         <div className="min-h-screen bg-slate-50/70 text-slate-800 pb-28 md:pb-20">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
 
-                {/* BREADCRUMBS NAVIGATION */}
                 <nav className="flex items-center gap-2 text-xs text-slate-500 font-medium mb-6">
                     <Link to="/" className="hover:text-slate-900 transition-colors">
                         Trang chủ
@@ -315,7 +305,6 @@ const CartPage = () => {
                     <span className="text-slate-900 font-semibold">Giỏ hàng ({cartItems.length})</span>
                 </nav>
 
-                {/* TIÊU ĐỀ CHÍNH & NÚT TIẾP TỤC MUA */}
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
                     <div>
                         <h1 className="text-2xl sm:text-3xl font-black uppercase tracking-tight text-slate-900 flex items-center gap-3">
@@ -338,13 +327,10 @@ const CartPage = () => {
                     </Link>
                 </div>
 
-                {/* LAYOUT CHÍNH: CỘT SẢN PHẨM (8 COLS) & CỘT TỔNG ĐƠN HÀNG (4 COLS) */}
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
 
-                    {/* CỘT TRÁI: DANH SÁCH SẢN PHẨM (LG: 8 COLS) */}
                     <div className="lg:col-span-8 space-y-4">
 
-                        {/* TOOLBAR: CHỌN TẤT CẢ & XÓA CÁC MỤC ĐÃ CHỌN */}
                         <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-xs flex items-center justify-between gap-4">
                             <label className="flex items-center gap-3 cursor-pointer select-none group">
                                 <div className="relative flex items-center">
@@ -356,7 +342,7 @@ const CartPage = () => {
                                     />
                                 </div>
                                 <span className="font-bold text-xs sm:text-sm text-slate-800 group-hover:text-red-600 transition-colors uppercase tracking-wide">
-                                    Chọn tất cả ({cartItems.length})
+                                    Chọn tất cả ({availableItems.length})
                                 </span>
                             </label>
 
@@ -377,10 +363,10 @@ const CartPage = () => {
                             )}
                         </div>
 
-                        {/* DANH SÁCH CÁC MẶT HÀNG TRONG GIỎ */}
                         <div className="space-y-3.5">
                             <AnimatePresence>
                                 {cartItems.map((item) => {
+                                    const isAvailable = item.isAvailable !== false;
                                     const isSelected = selectedIds.includes(item.productVariantId);
                                     const isUpdating = updatingVariantId === item.productVariantId;
                                     const itemSubtotal = Number(item.price) * item.quantity;
@@ -393,24 +379,28 @@ const CartPage = () => {
                                             animate={{ opacity: 1, y: 0 }}
                                             exit={{ opacity: 0, scale: 0.95 }}
                                             transition={{ duration: 0.2 }}
-                                            className={`bg-white rounded-2xl p-4 sm:p-5 border transition-all duration-200 ${isSelected
-                                                ? 'border-slate-900/30 shadow-md ring-1 ring-slate-900/5'
-                                                : 'border-slate-200/80 hover:border-slate-300 shadow-xs'
+                                            className={`bg-white rounded-2xl p-4 sm:p-5 border transition-all duration-200 ${!isAvailable
+                                                ? 'border-rose-200 bg-rose-50/20'
+                                                : isSelected
+                                                    ? 'border-slate-900/30 shadow-md ring-1 ring-slate-900/5'
+                                                    : 'border-slate-200/80 hover:border-slate-300 shadow-xs'
                                                 }`}
                                         >
                                             <div className="flex items-start sm:items-center gap-3 sm:gap-5">
 
-                                                {/* Checkbox chọn sản phẩm */}
                                                 <div className="pt-2 sm:pt-0">
                                                     <input
                                                         type="checkbox"
-                                                        checked={isSelected}
-                                                        onChange={() => handleToggleSelect(item.productVariantId)}
-                                                        className="w-5 h-5 rounded-md border-2 border-slate-300 text-slate-900 focus:ring-0 focus:ring-offset-0 cursor-pointer accent-slate-900 transition-all"
+                                                        disabled={!isAvailable}
+                                                        checked={isSelected && isAvailable}
+                                                        onChange={() => handleToggleSelect(item)}
+                                                        className={`w-5 h-5 rounded-md border-2 transition-all ${!isAvailable
+                                                            ? 'opacity-30 cursor-not-allowed bg-slate-200 border-slate-300'
+                                                            : 'border-slate-300 text-slate-900 focus:ring-0 focus:ring-offset-0 cursor-pointer accent-slate-900'
+                                                            }`}
                                                     />
                                                 </div>
 
-                                                {/* Hình ảnh sản phẩm với tỷ lệ chuẩn thời trang */}
                                                 <div className="w-20 h-28 sm:w-24 sm:h-32 rounded-xl bg-slate-100 overflow-hidden shrink-0 border border-slate-200/60 relative group">
                                                     <img
                                                         src={getImageUrl(item.image)}
@@ -427,17 +417,19 @@ const CartPage = () => {
                                                     )}
                                                 </div>
 
-                                                {/* Chi tiết sản phẩm & Thao tác */}
                                                 <div className="flex-1 min-w-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
 
-                                                    {/* Thông tin tên, phân loại, giá */}
                                                     <div className="space-y-1.5 flex-1 pr-2">
                                                         <h3 className="font-bold text-sm sm:text-base text-slate-900 leading-snug line-clamp-2">
                                                             {item.name}
                                                         </h3>
 
-                                                        {/* Tags phân loại màu sắc & kích cỡ */}
                                                         <div className="flex flex-wrap items-center gap-2">
+                                                            {!isAvailable && (
+                                                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700 border border-rose-200">
+                                                                    <AlertCircle size={11} /> Đã tạm ẩn / Ngừng bán
+                                                                </span>
+                                                            )}
                                                             {item.color && (
                                                                 <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200/80">
                                                                     <span className="w-2 h-2 rounded-full bg-slate-600" />
@@ -451,7 +443,6 @@ const CartPage = () => {
                                                             )}
                                                         </div>
 
-                                                        {/* Đơn giá */}
                                                         <div className="pt-0.5">
                                                             <span className="text-xs text-slate-400 font-medium">Đơn giá: </span>
                                                             <span className="text-xs sm:text-sm font-bold text-slate-700">
@@ -460,10 +451,8 @@ const CartPage = () => {
                                                         </div>
                                                     </div>
 
-                                                    {/* Bộ đếm số lượng, Thành tiền & Nút xóa */}
                                                     <div className="flex items-center justify-between sm:justify-end gap-4 sm:gap-6 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100">
 
-                                                        {/* Bộ điều khiển số lượng (Quantity Controller) */}
                                                         <div className="flex items-center rounded-xl border border-slate-200 bg-slate-50/70 p-1 shadow-inner">
                                                             <button
                                                                 type="button"
@@ -490,7 +479,6 @@ const CartPage = () => {
                                                             </button>
                                                         </div>
 
-                                                        {/* Thành tiền từng món */}
                                                         <div className="text-right min-w-[90px] sm:min-w-[110px]">
                                                             <p className="text-[10px] text-slate-400 uppercase font-semibold hidden sm:block">Thành tiền</p>
                                                             <span className="text-sm sm:text-base font-extrabold text-red-600">
@@ -498,7 +486,6 @@ const CartPage = () => {
                                                             </span>
                                                         </div>
 
-                                                        {/* Nút xóa sản phẩm */}
                                                         <button
                                                             type="button"
                                                             onClick={() => promptRemoveItem(item)}
@@ -516,7 +503,6 @@ const CartPage = () => {
                             </AnimatePresence>
                         </div>
 
-                        {/* PHÂN TRANG HIỆN ĐẠI (PAGINATION) */}
                         {totalPages > 1 && (
                             <div className="flex justify-center items-center gap-2 pt-6 pb-2">
                                 <button
@@ -555,11 +541,9 @@ const CartPage = () => {
                         )}
                     </div>
 
-                    {/* CỘT PHẢI: ORDER SUMMARY & CAM KẾT (LG: 4 COLS) */}
                     <div className="lg:col-span-4">
                         <div className="sticky top-24 space-y-4">
 
-                            {/* KHUNG TỔNG KẾT ĐƠN HÀNG (SUMMARY CARD) */}
                             <div className="bg-white rounded-3xl p-6 sm:p-7 border border-slate-200/80 shadow-[0_10px_35px_-15px_rgba(0,0,0,0.06)] relative overflow-hidden">
 
                                 <h2 className="text-base font-black uppercase tracking-wider text-slate-900 pb-4 border-b border-slate-100 flex items-center justify-between">
@@ -569,7 +553,6 @@ const CartPage = () => {
                                     </span>
                                 </h2>
 
-                                {/* ƯU ĐÃI MIỄN PHÍ VẬN CHUYỂN TOÀN QUỐC */}
                                 <div className="mt-5 p-4 rounded-2xl bg-emerald-50/80 border border-emerald-100 flex items-center gap-3">
                                     <div className="w-8 h-8 rounded-xl bg-emerald-500 text-white flex items-center justify-center shrink-0 shadow-xs">
                                         <Truck className="w-4 h-4" />
@@ -585,7 +568,6 @@ const CartPage = () => {
                                     </div>
                                 </div>
 
-                                {/* BẢNG TÍNH GIÁ TIỀN */}
                                 <div className="space-y-3.5 my-6 text-xs sm:text-sm">
                                     <div className="flex justify-between items-center text-slate-600">
                                         <span>Tạm tính ({selectedCount} sản phẩm)</span>
@@ -605,7 +587,6 @@ const CartPage = () => {
                                     </div>
                                 </div>
 
-                                {/* TỔNG CỘNG THANH TOÁN */}
                                 <div className="pt-5 border-t border-dashed border-slate-200 mb-6">
                                     <div className="flex justify-between items-baseline mb-1">
                                         <div>
@@ -622,7 +603,6 @@ const CartPage = () => {
                                     </div>
                                 </div>
 
-                                {/* NÚT TIẾN HÀNH ĐẶT HÀNG / THANH TOÁN */}
                                 <button
                                     type="button"
                                     onClick={handleGoToCheckout}
@@ -644,7 +624,6 @@ const CartPage = () => {
                                 )}
                             </div>
 
-                            {/* CHÍNH SÁCH CAM KẾT & AN TÂM MUA SẮM (TRUST BADGES) */}
                             <div className="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-xs space-y-3.5">
                                 <div className="flex items-center gap-3 text-xs text-slate-700">
                                     <div className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center shrink-0 text-slate-800">
@@ -683,7 +662,6 @@ const CartPage = () => {
                 </div>
             </div>
 
-            {/* THANH DÍNH DƯỚI ĐÁY CHO THIẾT BỊ DI ĐỘNG (MOBILE STICKY BOTTOM BAR) */}
             <div className="lg:hidden fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur-md border-t border-slate-200 p-3 sm:p-4 z-40 shadow-[0_-8px_20px_rgba(0,0,0,0.08)]">
                 <div className="max-w-md mx-auto flex items-center justify-between gap-3">
                     <label className="flex items-center gap-2 cursor-pointer select-none">
@@ -717,11 +695,9 @@ const CartPage = () => {
                 </div>
             </div>
 
-            {/* MODAL XÁC NHẬN XÓA HIỆN ĐẠI (CUSTOM CONFIRMATION MODAL) */}
             <AnimatePresence>
                 {deleteModal.isOpen && (
                     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-                        {/* Backdrop */}
                         <motion.div
                             initial={{ opacity: 0 }}
                             animate={{ opacity: 1 }}
@@ -730,7 +706,6 @@ const CartPage = () => {
                             className="fixed inset-0 bg-black/60 backdrop-blur-xs"
                         />
 
-                        {/* Modal Box */}
                         <motion.div
                             initial={{ opacity: 0, scale: 0.9, y: 20 }}
                             animate={{ opacity: 1, scale: 1, y: 0 }}

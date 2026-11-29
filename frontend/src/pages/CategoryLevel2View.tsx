@@ -4,8 +4,7 @@ import {
     SlidersHorizontal,
     ArrowUpDown,
     X,
-    PackageOpen,
-    Loader2
+    PackageOpen
 } from 'lucide-react';
 import { getProductsAPI } from '../services/productService';
 import ProductCard from '../components/product/ProductCard';
@@ -25,6 +24,8 @@ const CategoryLevel2View = ({ categorySlug, categoryName }: CategoryLevel2ViewPr
     const currentSort = searchParams.get('sort') || '';
     const minPrice = searchParams.get('minPrice') || '';
     const maxPrice = searchParams.get('maxPrice') || '';
+    const brand = searchParams.get('brand') || '';
+    const fit = searchParams.get('fit') || '';
 
     useEffect(() => {
         let isMounted = true;
@@ -35,6 +36,8 @@ const CategoryLevel2View = ({ categorySlug, categoryName }: CategoryLevel2ViewPr
             sort: (currentSort as any) || undefined,
             minPrice: minPrice || undefined,
             maxPrice: maxPrice || undefined,
+            brand: brand || undefined,
+            fit: fit || undefined,
         })
             .then(res => {
                 if (isMounted) {
@@ -48,9 +51,8 @@ const CategoryLevel2View = ({ categorySlug, categoryName }: CategoryLevel2ViewPr
             });
 
         return () => { isMounted = false; };
-    }, [categorySlug, currentSort, minPrice, maxPrice]);
+    }, [categorySlug, currentSort, minPrice, maxPrice, brand, fit]);
 
-    // Xử lý thay đổi sắp xếp
     const handleSortChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
         const value = e.target.value;
         const next = new URLSearchParams(searchParams);
@@ -62,7 +64,6 @@ const CategoryLevel2View = ({ categorySlug, categoryName }: CategoryLevel2ViewPr
         setSearchParams(next);
     };
 
-    // Xóa bộ lọc giá
     const handleRemovePrice = () => {
         const next = new URLSearchParams(searchParams);
         next.delete('minPrice');
@@ -70,41 +71,49 @@ const CategoryLevel2View = ({ categorySlug, categoryName }: CategoryLevel2ViewPr
         setSearchParams(next);
     };
 
-    // Xóa sắp xếp
+    const handleRemoveBrand = () => {
+        const next = new URLSearchParams(searchParams);
+        next.delete('brand');
+        setSearchParams(next);
+    };
+
+    const handleRemoveFit = () => {
+        const next = new URLSearchParams(searchParams);
+        next.delete('fit');
+        setSearchParams(next);
+    };
+
     const handleRemoveSort = () => {
         const next = new URLSearchParams(searchParams);
         next.delete('sort');
         setSearchParams(next);
     };
 
-    // Xóa tất cả
     const handleClearAll = () => {
         const next = new URLSearchParams(searchParams);
         next.delete('minPrice');
         next.delete('maxPrice');
         next.delete('sort');
+        next.delete('brand');
+        next.delete('fit');
         setSearchParams(next);
     };
 
-    const hasActiveFilters = Boolean(minPrice || maxPrice || currentSort);
+    const hasActiveFilters = Boolean(minPrice || maxPrice || currentSort || brand || fit);
 
-    // Tính số lượng bộ lọc đang kích hoạt
-    const activeFilterCount = (minPrice || maxPrice ? 1 : 0) + (currentSort ? 1 : 0);
+    const activeFilterCount = (minPrice || maxPrice ? 1 : 0) + (currentSort ? 1 : 0) + (brand ? 1 : 0) + (fit ? 1 : 0);
 
-    // Chuỗi hiển thị khoảng giá đang chọn
     const getPriceFilterLabel = () => {
         if (!minPrice && !maxPrice) return '';
-        if (minPrice === '0' && maxPrice === '500000') return 'Dưới 500.000₫';
-        if (minPrice === '500000' && maxPrice === '1500000') return '500.000₫ - 1.500.000₫';
-        if (minPrice === '1500000' && maxPrice === '3000000') return '1.500.000₫ - 3.000.000₫';
-        if (minPrice === '3000000') return 'Trên 3.000.000₫';
-        return `${Number(minPrice).toLocaleString('vi-VN')}₫ - ${Number(maxPrice).toLocaleString('vi-VN')}₫`;
+        if (minPrice && maxPrice) return `${Number(minPrice).toLocaleString('vi-VN')}₫ - ${Number(maxPrice).toLocaleString('vi-VN')}₫`;
+        if (minPrice && !maxPrice) return `Từ ${Number(minPrice).toLocaleString('vi-VN')}₫`;
+        if (!minPrice && maxPrice) return `Đến ${Number(maxPrice).toLocaleString('vi-VN')}₫`;
+        return '';
     };
 
     return (
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12">
             
-            {/* 1. TOP TOOLBAR: TIÊU ĐỀ, ĐẾM SẢN PHẨM & SORT */}
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 mb-6 border-b border-neutral-200">
                 <div className="flex items-center gap-3">
                     <span className="w-1.5 h-7 bg-red-600 rounded-full shrink-0" />
@@ -120,9 +129,7 @@ const CategoryLevel2View = ({ categorySlug, categoryName }: CategoryLevel2ViewPr
                     )}
                 </div>
 
-                {/* Sắp xếp & Nút mở bộ lọc mobile */}
                 <div className="flex items-center gap-3 self-end md:self-auto w-full md:w-auto justify-between md:justify-end">
-                    {/* Nút lọc cho Mobile */}
                     <button
                         type="button"
                         onClick={() => setIsMobileFilterOpen(true)}
@@ -137,7 +144,6 @@ const CategoryLevel2View = ({ categorySlug, categoryName }: CategoryLevel2ViewPr
                         )}
                     </button>
 
-                    {/* Dropdown sắp xếp */}
                     <div className="flex items-center gap-2">
                         <span className="hidden sm:inline text-xs text-neutral-500 font-medium">Sắp xếp:</span>
                         <div className="relative">
@@ -156,7 +162,6 @@ const CategoryLevel2View = ({ categorySlug, categoryName }: CategoryLevel2ViewPr
                 </div>
             </div>
 
-            {/* 2. THANH ACTIVE FILTERS (TAGS) */}
             {hasActiveFilters && (
                 <div className="flex flex-wrap items-center gap-2 mb-6 p-3 bg-neutral-50 rounded-xl border border-neutral-200/80">
                     <span className="text-[11px] font-bold text-neutral-500 uppercase tracking-wider mr-1">
@@ -169,7 +174,33 @@ const CategoryLevel2View = ({ categorySlug, categoryName }: CategoryLevel2ViewPr
                             <button
                                 type="button"
                                 onClick={handleRemovePrice}
-                                className="p-0.5 rounded-full hover:bg-neutral-100 text-neutral-400 hover:text-black"
+                                className="p-0.5 rounded-full hover:bg-neutral-100 text-neutral-400 hover:text-black cursor-pointer"
+                            >
+                                <X className="w-3 h-3" />
+                            </button>
+                        </span>
+                    )}
+
+                    {brand && (
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-neutral-300 text-neutral-800 text-xs font-semibold shadow-xs">
+                            <span>Thương hiệu: {brand}</span>
+                            <button
+                                type="button"
+                                onClick={handleRemoveBrand}
+                                className="p-0.5 rounded-full hover:bg-neutral-100 text-neutral-400 hover:text-black cursor-pointer"
+                            >
+                                <X className="w-3 h-3" />
+                            </button>
+                        </span>
+                    )}
+
+                    {fit && (
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-neutral-300 text-neutral-800 text-xs font-semibold shadow-xs">
+                            <span>Form dáng: {fit}</span>
+                            <button
+                                type="button"
+                                onClick={handleRemoveFit}
+                                className="p-0.5 rounded-full hover:bg-neutral-100 text-neutral-400 hover:text-black cursor-pointer"
                             >
                                 <X className="w-3 h-3" />
                             </button>
@@ -201,14 +232,11 @@ const CategoryLevel2View = ({ categorySlug, categoryName }: CategoryLevel2ViewPr
                 </div>
             )}
 
-            {/* 3. BỐ CỤC CHÍNH (SIDEBAR + PRODUCT GRID) */}
             <div className="flex flex-col md:flex-row gap-8 lg:gap-10 items-start">
-                {/* Desktop Sidebar */}
                 <aside className="hidden md:block w-64 lg:w-72 shrink-0">
                     <FilterSidebar searchParams={searchParams} setSearchParams={setSearchParams} />
                 </aside>
 
-                {/* Mobile Filter Drawer */}
                 {isMobileFilterOpen && (
                     <div className="fixed inset-0 z-[2000] md:hidden">
                         <div
@@ -237,7 +265,6 @@ const CategoryLevel2View = ({ categorySlug, categoryName }: CategoryLevel2ViewPr
                     </div>
                 )}
 
-                {/* Product Content Main */}
                 <main className="flex-1 min-w-0 w-full">
                     {loading ? (
                         <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">

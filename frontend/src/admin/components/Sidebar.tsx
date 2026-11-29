@@ -17,7 +17,6 @@ const Sidebar = () => {
     const { currentAdmin, adminToken } = useSelector((state: RootState) => state.adminAuth);
     const { pendingOrdersCount, unreadChatCount } = useSelector((state: RootState) => state.adminNotification);
 
-    // Quyền được giải mã trực tiếp từ token hợp lệ, tuyệt đối không lấy từ localStorage
     const currentRole = useMemo(() => {
         if (currentAdmin?.role) return currentAdmin.role;
         const token = adminToken || (typeof window !== 'undefined' ? localStorage.getItem('adminAccessToken') : null);
@@ -25,7 +24,6 @@ const Sidebar = () => {
         return payload?.role || 'staff';
     }, [currentAdmin?.role, adminToken]);
 
-    // Cấu hình Menu và Phân quyền
     const menuItems = [
         { title: 'Tổng quan', path: '/admin/dashboard', icon: <FaChartPie />, roles: ['admin', 'manager'] },
         { title: 'Quản lý danh mục', path: '/admin/categories', icon: <FaList />, roles: ['admin', 'manager'] },
@@ -43,7 +41,6 @@ const Sidebar = () => {
         { title: 'Thông tin cá nhân', path: '/admin/profile', icon: <FaUserCircle />, roles: ['admin', 'manager', 'staff'] },
     ];
 
-    // Hàm lọc menu dựa trên role hiện tại
     const filterMenuByRole = (items: any[]) => {
         return items.filter(item => item.roles.includes(currentRole));
     };
@@ -52,19 +49,15 @@ const Sidebar = () => {
     const handleLogout = async () => {
         if (window.confirm("Bạn có chắc chắn muốn đăng xuất khỏi hệ thống quản trị?")) {
             try {
-                // Lấy refresh token hiện tại
                 const refreshToken = localStorage.getItem('adminRefreshToken');
 
                 if (refreshToken) {
-                    // Gọi API để Backend xóa token này trong Database
                     await adminAuthService.adminLogoutAPI(refreshToken);
                 }
             } catch (error) {
                 console.error("Lỗi khi đăng xuất backend:", error);
-                // Dù lỗi mạng hay lỗi gì thì vẫn cứ tiếp tục xóa local để cho user thoát ra
             } finally {
                 dispatch(adminLogout());
-                // Chuyển hướng về trang đăng nhập
                 navigate('/admin/login');
             }
         }
@@ -78,7 +71,6 @@ const Sidebar = () => {
 
             <div className="flex-1 overflow-y-auto py-4">
                 <ul className="space-y-1">
-                    {/* Render menu chính đã được lọc theo quyền */}
                     {filterMenuByRole(menuItems).map((item, index) => (
                         <li key={index}>
                             <NavLink
@@ -110,7 +102,6 @@ const Sidebar = () => {
                 <div className="my-4 border-t border-gray-300 mx-4 border-dashed"></div>
 
                 <ul className="space-y-1">
-                    {/* Render menu cài đặt đã được lọc theo quyền */}
                     {filterMenuByRole(settingItems).map((item, index) => (
                         <li key={index}>
                             <NavLink

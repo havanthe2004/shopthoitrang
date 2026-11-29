@@ -24,7 +24,6 @@ interface BannerData {
     link: string;
 }
 
-// Dữ liệu banner mẫu dự phòng chất lượng cao khi hệ thống chưa có banner nào được kích hoạt
 const DEFAULT_BANNERS: BannerData[] = [
     {
         bannerId: 991,
@@ -75,7 +74,7 @@ const HomeBanner = () => {
     ];
 
     const settings = {
-        dots: false, // Sử dụng custom dots bên ngoài để styling tinh tế hơn
+        dots: false, 
         infinite: true,
         speed: 900,
         slidesToShow: 1,
@@ -129,7 +128,6 @@ const HomeBanner = () => {
 
     return (
         <section className="relative w-full bg-neutral-950 overflow-hidden group">
-            {/* 1. SLIDER CHÍNH */}
             <div className="relative w-full">
                 <Slider ref={sliderRef} {...settings}>
                     {displayBanners.map((banner, index) => {
@@ -140,28 +138,23 @@ const HomeBanner = () => {
                         return (
                             <div key={banner.bannerId || index} className="relative focus:outline-none">
                                 <div className="relative h-[380px] sm:h-[480px] md:h-[580px] lg:h-[680px] xl:h-[740px] w-full overflow-hidden bg-neutral-900">
-                                    {/* Background Image */}
                                     <img
                                         src={imageSrc}
                                         alt={`Banner ${index + 1}`}
                                         className="w-full h-full object-cover object-center transform transition-transform duration-1000 ease-out group-hover:scale-105"
                                     />
 
-                                    {/* Gradients tạo chiều sâu điện ảnh */}
                                     <div className="absolute inset-0 bg-gradient-to-t from-neutral-950/80 via-neutral-950/20 to-neutral-950/30" />
                                     <div className="absolute inset-0 bg-gradient-to-r from-neutral-950/70 via-neutral-950/20 to-transparent" />
 
-                                    {/* Nội dung Banner Editorial */}
                                     <div className="absolute inset-0 flex items-center">
                                         <div className="max-w-7xl mx-auto px-6 sm:px-10 lg:px-16 w-full">
                                             <div className="max-w-xl text-white space-y-4 sm:space-y-6">
-                                                {/* Badge nhỏ cao cấp */}
                                                 <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-[11px] sm:text-xs font-bold tracking-[0.2em] uppercase text-white/90">
                                                     <Sparkles className="w-3.5 h-3.5 text-amber-400" />
                                                     <span>Bộ Sưu Tập Mới 2026</span>
                                                 </div>
 
-                                                {/* Tiêu đề Fashion */}
                                                 <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black tracking-tight leading-[1.1] uppercase drop-shadow-md">
                                                     Phong Cách <br />
                                                     <span className="text-transparent bg-clip-text bg-gradient-to-r from-red-500 via-rose-300 to-white">
@@ -169,12 +162,10 @@ const HomeBanner = () => {
                                                     </span>
                                                 </h1>
 
-                                                {/* Mô tả phụ */}
                                                 <p className="text-xs sm:text-sm md:text-base text-neutral-300 font-normal leading-relaxed line-clamp-2 max-w-md">
                                                     Khám phá các thiết kế đón đầu xu hướng thời trang hiện đại với chất liệu cao cấp và đường may tinh xảo.
                                                 </p>
 
-                                                {/* CTA Buttons */}
                                                 <div className="flex items-center gap-3 sm:gap-4 pt-2">
                                                     {banner.link?.startsWith('http') ? (
                                                         <a
@@ -211,7 +202,6 @@ const HomeBanner = () => {
                     })}
                 </Slider>
 
-                {/* 2. CUSTOM NÚT PREV / NEXT (Glassmorphic) */}
                 {displayBanners.length > 1 && (
                     <>
                         <button
@@ -233,17 +223,14 @@ const HomeBanner = () => {
                     </>
                 )}
 
-                {/* 3. SLIDE COUNTER & PROGRESS PILL INDICATORS */}
                 {displayBanners.length > 1 && (
                     <div className="absolute bottom-6 sm:bottom-10 left-6 sm:left-12 lg:left-16 flex items-center gap-4 z-20">
-                        {/* Slide Counter: 01 / 03 */}
                         <div className="px-3 py-1 rounded-full bg-black/40 backdrop-blur-md border border-white/10 text-white font-mono text-xs font-bold tracking-widest">
                             <span>0{currentSlide + 1}</span>
                             <span className="text-white/40 mx-1.5">/</span>
                             <span className="text-white/60">0{displayBanners.length}</span>
                         </div>
 
-                        {/* Interactive Pill Dots */}
                         <div className="flex items-center gap-2">
                             {displayBanners.map((_, i) => (
                                 <button
@@ -263,7 +250,6 @@ const HomeBanner = () => {
                 )}
             </div>
 
-            {/* 4. VALUE PROPOSITION BAR (Dải cam kết dịch vụ cao cấp) */}
             <div className="relative z-10 bg-white border-b border-gray-100 shadow-xs">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6">
                     <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 divide-y sm:divide-y-0 sm:divide-x divide-gray-100">

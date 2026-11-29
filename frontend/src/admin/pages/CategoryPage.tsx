@@ -16,20 +16,14 @@ import {
     Sparkles,
     AlertTriangle,
     X,
-    ImageIcon,
-    RefreshCw,
-    ExternalLink,
-    Filter
+    RefreshCw
 } from 'lucide-react';
 import Pagination from '../components/Pagination';
-import { getImageUrl } from '../../utils/imageUrl';
 
 interface CategoryItem {
     categoryId: number;
     name: string;
     slug: string;
-    description?: string;
-    image?: string;
     sortOrder: number;
     isActive: boolean;
     parent?: {
@@ -40,12 +34,10 @@ interface CategoryItem {
 }
 
 const CategoryPage: React.FC = () => {
-    // ================= STATES =================
     const [categories, setCategories] = useState<CategoryItem[]>([]);
     const [level1Cats, setLevel1Cats] = useState<CategoryItem[]>([]);
     const [loading, setLoading] = useState(false);
 
-    // Filter & Pagination
     const [page, setPage] = useState(1);
     const [totalPages, setTotalPages] = useState(1);
     const [total, setTotal] = useState(0);
@@ -53,30 +45,33 @@ const CategoryPage: React.FC = () => {
     const [isTrash, setIsTrash] = useState(false);
     const [levelFilter, setLevelFilter] = useState<'all' | 'level1' | 'level2'>('all');
 
-    // Modal Form (Thêm / Sửa)
     const [showModal, setShowModal] = useState(false);
     const [editingId, setEditingId] = useState<number | null>(null);
     const [submitting, setSubmitting] = useState(false);
     const [formData, setFormData] = useState({
         name: '',
-        description: '',
-        image: '',
         parentId: '',
         sortOrder: 0
     });
 
-    // Modal Xác nhận Xóa / Khôi phục
     const [confirmModal, setConfirmModal] = useState<{
         isOpen: boolean;
-        type: 'delete' | 'restore';
-        category: CategoryItem | null;
+        title: string;
+        message: React.ReactNode;
+        confirmText: string;
+        buttonColor: string;
+        iconType: 'delete' | 'restore' | 'save';
+        action: () => Promise<void> | void;
     }>({
         isOpen: false,
-        type: 'delete',
-        category: null
+        title: '',
+        message: '',
+        confirmText: 'Xác nhận',
+        buttonColor: 'bg-red-600',
+        iconType: 'delete',
+        action: () => {}
     });
 
-    // ================= FETCH DATA =================
     const fetchCategories = async () => {
         setLoading(true);
         try {
@@ -101,7 +96,6 @@ const CategoryPage: React.FC = () => {
 
     useEffect(() => {
         fetchCategories();
-        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [page, search, isTrash]);
 
     const fetchLevel1Categories = async () => {
@@ -115,7 +109,6 @@ const CategoryPage: React.FC = () => {
         }
     };
 
-    // Lấy danh sách Level 1 khi mở Modal hoặc load trang
     useEffect(() => {
         fetchLevel1Categories();
     }, []);
@@ -126,16 +119,6 @@ const CategoryPage: React.FC = () => {
         }
     }, [showModal]);
 
-    // ================= COMPUTED METRICS =================
-    const countLevel1 = useMemo(() => {
-        return categories.filter(c => !c.parent).length;
-    }, [categories]);
-
-    const countLevel2 = useMemo(() => {
-        return categories.filter(c => !!c.parent).length;
-    }, [categories]);
-
-    // Lọc theo cấp độ trên client nếu chọn
     const filteredCategories = useMemo(() => {
         if (levelFilter === 'level1') {
             return categories.filter(c => !c.parent);
@@ -146,10 +129,9 @@ const CategoryPage: React.FC = () => {
         return categories;
     }, [categories, levelFilter]);
 
-    // ================= HANDLERS =================
     const handleOpenAdd = () => {
         setEditingId(null);
-        setFormData({ name: '', description: '', image: '', parentId: '', sortOrder: 0 });
+        setFormData({ name: '', parentId: '', sortOrder: 0 });
         setShowModal(true);
     };
 
@@ -157,21 +139,13 @@ const CategoryPage: React.FC = () => {
         setEditingId(cat.categoryId);
         setFormData({
             name: cat.name || '',
-            description: cat.description || '',
-            image: cat.image || '',
             parentId: cat.parent?.categoryId ? String(cat.parent.categoryId) : '',
             sortOrder: cat.sortOrder || 0
         });
         setShowModal(true);
     };
 
-    const handleSubmit = async (e: React.FormEvent) => {
-        e.preventDefault();
-        if (!formData.name.trim()) {
-            toast.warn("Vui lòng nhập tên danh mục");
-            return;
-        }
-
+    const executeSaveCategory = async () => {
         setSubmitting(true);
         try {
             const submitData = {
@@ -197,56 +171,88 @@ const CategoryPage: React.FC = () => {
             toast.error(error.response?.data?.message || "Có lỗi xảy ra khi lưu");
         } finally {
             setSubmitting(false);
+            setConfirmModal(prev => ({ ...prev, isOpen: false }));
         }
+    };
+
+    const handleSubmit = (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!formData.name.trim()) {
+            toast.warn("Vui lòng nhập tên danh mục");
+            return;
+        }
+
+        const isEdit = Boolean(editingId);
+        setConfirmModal({
+            isOpen: true,
+            title: isEdit ? 'Xác nhận cập nhật danh mục' : 'Xác nhận thêm danh mục mới',
+            message: isEdit ? (
+                <>Bạn có chắc chắn muốn lưu thay đổi cho danh mục <strong className="text-gray-900">"{formData.name}"</strong> không?</>
+            ) : (
+                <>Bạn có chắc chắn muốn thêm danh mục mới <strong className="text-gray-900">"{formData.name}"</strong> không?</>
+            ),
+            confirmText: isEdit ? 'Lưu thay đổi' : 'Thêm mới',
+            buttonColor: isEdit ? 'bg-red-600 hover:bg-red-700 shadow-red-600/30' : 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-600/30',
+            iconType: 'save',
+            action: executeSaveCategory
+        });
     };
 
     const handleTriggerDelete = (cat: CategoryItem) => {
         setConfirmModal({
             isOpen: true,
-            type: 'delete',
-            category: cat
+            title: 'Đưa vào thùng rác?',
+            message: (
+                <>Bạn có chắc muốn chuyển danh mục <strong className="text-gray-900">"{cat.name}"</strong> vào thùng rác?</>
+            ),
+            confirmText: 'Xác nhận xóa',
+            buttonColor: 'bg-red-600 hover:bg-red-700 shadow-red-600/30',
+            iconType: 'delete',
+            action: async () => {
+                try {
+                    const res = await adminCategoryService.softDeleteCategory(cat.categoryId);
+                    if (res.success) {
+                        toast.success(`Đã đưa danh mục "${cat.name}" vào thùng rác`);
+                        fetchCategories();
+                    }
+                } catch (error: any) {
+                    toast.error(error.response?.data?.message || "Thao tác thất bại");
+                } finally {
+                    setConfirmModal(prev => ({ ...prev, isOpen: false }));
+                }
+            }
         });
     };
 
     const handleTriggerRestore = (cat: CategoryItem) => {
         setConfirmModal({
             isOpen: true,
-            type: 'restore',
-            category: cat
+            title: 'Khôi phục danh mục?',
+            message: (
+                <>Khôi phục danh mục <strong className="text-gray-900">"{cat.name}"</strong> hoạt động trở lại?</>
+            ),
+            confirmText: 'Khôi phục ngay',
+            buttonColor: 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-600/30',
+            iconType: 'restore',
+            action: async () => {
+                try {
+                    const res = await adminCategoryService.restoreCategory(cat.categoryId);
+                    if (res.success) {
+                        toast.success(`Khôi phục danh mục "${cat.name}" thành công`);
+                        fetchCategories();
+                    }
+                } catch (error: any) {
+                    toast.error(error.response?.data?.message || "Thao tác thất bại");
+                } finally {
+                    setConfirmModal(prev => ({ ...prev, isOpen: false }));
+                }
+            }
         });
     };
 
-    const handleConfirmAction = async () => {
-        if (!confirmModal.category) return;
-        const catId = confirmModal.category.categoryId;
-
-        try {
-            if (confirmModal.type === 'delete') {
-                const res = await adminCategoryService.softDeleteCategory(catId);
-                if (res.success) {
-                    toast.success(`Đã đưa danh mục "${confirmModal.category.name}" vào thùng rác`);
-                    fetchCategories();
-                }
-            } else {
-                const res = await adminCategoryService.restoreCategory(catId);
-                if (res.success) {
-                    toast.success(`Khôi phục danh mục "${confirmModal.category.name}" thành công`);
-                    fetchCategories();
-                }
-            }
-        } catch (error: any) {
-            toast.error(error.response?.data?.message || "Thao tác thất bại");
-        } finally {
-            setConfirmModal({ isOpen: false, type: 'delete', category: null });
-        }
-    };
-
-    // ================= RENDER =================
     return (
         <div className="space-y-6 pb-12 font-sans animate-in fade-in duration-200">
-            {/* 1. TOP HEADER BANNER */}
             <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-neutral-900 via-neutral-900 to-slate-800 text-white p-6 lg:p-8 shadow-xl border border-white/10">
-                {/* Decorative background glow */}
                 <div className="absolute -right-20 -top-20 w-72 h-72 bg-red-600/20 rounded-full blur-3xl pointer-events-none" />
                 <div className="absolute right-1/4 -bottom-24 w-80 h-80 bg-rose-500/10 rounded-full blur-3xl pointer-events-none" />
 
@@ -271,7 +277,6 @@ const CategoryPage: React.FC = () => {
                         </p>
                     </div>
 
-                    {/* Quick Action Buttons */}
                     <div className="flex flex-wrap items-center gap-3">
                         <button
                             onClick={() => {
@@ -308,7 +313,6 @@ const CategoryPage: React.FC = () => {
                     </div>
                 </div>
 
-                {/* 3 Micro Stat Chips */}
                 {!isTrash && (
                     <div className="mt-6 pt-5 border-t border-white/10 flex flex-wrap items-center gap-4 text-xs">
                         <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/5 border border-white/10 backdrop-blur-xs">
@@ -332,9 +336,7 @@ const CategoryPage: React.FC = () => {
                 )}
             </div>
 
-            {/* 2. TOOLBAR: SEARCH & FILTER CONTROLS */}
             <div className="bg-white/90 backdrop-blur-md p-4 lg:p-5 rounded-3xl border border-gray-100 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
-                {/* Search Bar */}
                 <div className="relative flex-grow max-w-md">
                     <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
                     <input
@@ -360,7 +362,6 @@ const CategoryPage: React.FC = () => {
                     )}
                 </div>
 
-                {/* Level Filter Tabs */}
                 <div className="flex items-center gap-2">
                     <div className="flex items-center gap-1 bg-gray-100/80 p-1 rounded-2xl border border-gray-200/50 text-xs">
                         <button
@@ -402,7 +403,6 @@ const CategoryPage: React.FC = () => {
                 </div>
             </div>
 
-            {/* 3. CATEGORIES DATA TABLE */}
             <div className="bg-white/90 backdrop-blur-md rounded-3xl border border-gray-100 shadow-sm overflow-hidden">
                 <div className="overflow-x-auto">
                     <table className="w-full text-left text-xs">
@@ -461,14 +461,12 @@ const CategoryPage: React.FC = () => {
                                             key={cat.categoryId}
                                             className="group hover:bg-red-50/30 transition-colors"
                                         >
-                                            {/* ID */}
                                             <td className="py-3.5 px-5 text-center">
                                                 <span className="font-mono font-bold text-gray-400 group-hover:text-gray-900 transition-colors">
                                                     #{cat.categoryId}
                                                 </span>
                                             </td>
 
-                                            {/* Name + Icon (Folder for Level 1, only ↳ for Level 2) */}
                                             <td className="py-3.5 px-4">
                                                 {isSub ? (
                                                     <div className="flex items-center gap-2.5 pl-4">
@@ -483,11 +481,6 @@ const CategoryPage: React.FC = () => {
                                                                 <span className="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-blue-50 text-blue-600 border border-blue-100">
                                                                     Cấp 2 (Con)
                                                                 </span>
-                                                                {cat.description && (
-                                                                    <span className="text-[10px] text-gray-400 truncate max-w-[150px]">
-                                                                        {cat.description}
-                                                                    </span>
-                                                                )}
                                                             </div>
                                                         </div>
                                                     </div>
@@ -504,25 +497,18 @@ const CategoryPage: React.FC = () => {
                                                                 <span className="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200/60">
                                                                     Cấp 1 (Gốc)
                                                                 </span>
-                                                                {cat.description && (
-                                                                    <span className="text-[10px] text-gray-400 truncate max-w-[150px]">
-                                                                        {cat.description}
-                                                                    </span>
-                                                                )}
                                                             </div>
                                                         </div>
                                                     </div>
                                                 )}
                                             </td>
 
-                                            {/* Slug */}
                                             <td className="py-3.5 px-4">
                                                 <span className="font-mono text-[11px] text-gray-500 bg-gray-50 px-2.5 py-1 rounded-lg border border-gray-100 inline-block max-w-[180px] truncate">
                                                     /{cat.slug}
                                                 </span>
                                             </td>
 
-                                            {/* Parent Category */}
                                             <td className="py-3.5 px-4">
                                                 {cat.parent ? (
                                                     <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">
@@ -536,14 +522,12 @@ const CategoryPage: React.FC = () => {
                                                 )}
                                             </td>
 
-                                            {/* Sort Order */}
                                             <td className="py-3.5 px-4 text-center">
                                                 <span className="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-gray-100 text-gray-700 font-bold text-xs">
                                                     {cat.sortOrder || 0}
                                                 </span>
                                             </td>
 
-                                            {/* Status Badge */}
                                             <td className="py-3.5 px-4 text-center">
                                                 {cat.isActive ? (
                                                     <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-600 border border-emerald-100">
@@ -558,7 +542,6 @@ const CategoryPage: React.FC = () => {
                                                 )}
                                             </td>
 
-                                            {/* Actions */}
                                             <td className="py-3.5 px-5 text-center">
                                                 {isTrash ? (
                                                     <button
@@ -596,7 +579,6 @@ const CategoryPage: React.FC = () => {
                     </table>
                 </div>
 
-                {/* 4. UNIFIED PAGINATION */}
                 <Pagination
                     currentPage={page}
                     totalPages={totalPages}
@@ -607,14 +589,12 @@ const CategoryPage: React.FC = () => {
                 />
             </div>
 
-            {/* ================= MODAL THÊM / SỬA DANH MỤC ================= */}
             {showModal && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200">
                     <div
                         className="bg-white rounded-3xl shadow-2xl w-full max-w-lg overflow-hidden border border-gray-100 animate-in zoom-in-95 duration-200"
                         onClick={(e) => e.stopPropagation()}
                     >
-                        {/* Modal Header */}
                         <div className="p-6 border-b border-gray-100 bg-gradient-to-r from-gray-50 to-white flex justify-between items-center">
                             <div className="flex items-center gap-3">
                                 <div className="w-10 h-10 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center shadow-2xs">
@@ -637,9 +617,7 @@ const CategoryPage: React.FC = () => {
                             </button>
                         </div>
 
-                        {/* Modal Form */}
                         <form onSubmit={handleSubmit} className="p-6 space-y-4 text-xs">
-                            {/* Tên danh mục */}
                             <div className="space-y-1.5">
                                 <label className="block text-xs font-bold text-gray-700">
                                     Tên danh mục <span className="text-red-500">*</span>
@@ -654,95 +632,62 @@ const CategoryPage: React.FC = () => {
                                 />
                             </div>
 
-                            {/* Danh mục cha (Dropdown Level 1) */}
                             <div className="space-y-1.5">
                                 <label className="block text-xs font-bold text-gray-700">
-                                    Danh mục cha
+                                    {editingId ? "Cấp độ danh mục (Cố định)" : "Danh mục cha (Cấp độ)"}
                                 </label>
-                                <select
-                                    value={formData.parentId}
-                                    onChange={(e) => setFormData({ ...formData, parentId: e.target.value })}
-                                    className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white text-xs text-gray-800 outline-none focus:border-neutral-900 focus:ring-2 focus:ring-neutral-900/10 transition cursor-pointer"
-                                >
-                                    <option value="">-- Không có (Làm danh mục gốc cấp 1) --</option>
-                                    {level1Cats
-                                        .filter((c) => c.categoryId !== editingId)
-                                        .map((cat) => (
-                                            <option key={cat.categoryId} value={cat.categoryId}>
-                                                📁 {cat.name}
-                                            </option>
-                                        ))}
-                                </select>
+                                {editingId ? (
+                                    <div className="px-3.5 py-2.5 rounded-xl border border-gray-200 bg-gray-100 text-xs font-bold text-gray-700 flex items-center justify-between">
+                                        {formData.parentId ? (
+                                            <span className="flex items-center gap-1.5 text-blue-700">
+                                                <span className="w-2 h-2 rounded-full bg-blue-600" />
+                                                Cấp 2 (Con của danh mục: {level1Cats.find((c) => String(c.categoryId) === String(formData.parentId))?.name || 'Gốc'})
+                                            </span>
+                                        ) : (
+                                            <span className="flex items-center gap-1.5 text-amber-700">
+                                                <span className="w-2 h-2 rounded-full bg-amber-600" />
+                                                Cấp 1 (Danh mục gốc)
+                                            </span>
+                                        )}
+                                        <span className="text-[10px] text-gray-400 font-medium">Không thể đổi cấp</span>
+                                    </div>
+                                ) : (
+                                    <select
+                                        value={formData.parentId}
+                                        onChange={(e) => setFormData({ ...formData, parentId: e.target.value })}
+                                        className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white text-xs text-gray-800 outline-none focus:border-neutral-900 focus:ring-2 focus:ring-neutral-900/10 transition cursor-pointer"
+                                    >
+                                        <option value="">-- Không có (Làm danh mục gốc cấp 1) --</option>
+                                        {level1Cats
+                                            .filter((c) => c.categoryId !== editingId)
+                                            .map((cat) => (
+                                                <option key={cat.categoryId} value={cat.categoryId}>
+                                                    📁 {cat.name}
+                                                </option>
+                                            ))}
+                                    </select>
+                                )}
                                 <p className="text-[11px] text-gray-400">
-                                    Hệ thống hỗ trợ cấu trúc phân cấp tối đa 2 cấp (Cấp 1 & Cấp 2).
+                                    {editingId
+                                        ? "Hệ thống không cho phép thay đổi cấp độ của danh mục đã tạo."
+                                        : "Hệ thống hỗ trợ cấu trúc phân cấp tối đa 2 cấp (Cấp 1 & Cấp 2)."}
                                 </p>
                             </div>
 
-                            {/* Grid: Thứ tự & Link ảnh */}
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                <div className="space-y-1.5">
-                                    <label className="block text-xs font-bold text-gray-700">
-                                        Thứ tự sắp xếp
-                                    </label>
-                                    <input
-                                        type="number"
-                                        min="0"
-                                        value={formData.sortOrder}
-                                        onChange={(e) => setFormData({ ...formData, sortOrder: Number(e.target.value) })}
-                                        className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white text-xs text-gray-800 outline-none focus:border-neutral-900 focus:ring-2 focus:ring-neutral-900/10 transition"
-                                    />
-                                    <span className="text-[10px] text-gray-400 block">Số nhỏ hiển thị trước</span>
-                                </div>
-
-                                <div className="space-y-1.5">
-                                    <label className="block text-xs font-bold text-gray-700">
-                                        Đường dẫn ảnh (URL)
-                                    </label>
-                                    <input
-                                        type="text"
-                                        value={formData.image}
-                                        onChange={(e) => setFormData({ ...formData, image: e.target.value })}
-                                        className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white text-xs text-gray-800 outline-none focus:border-neutral-900 focus:ring-2 focus:ring-neutral-900/10 transition"
-                                        placeholder="https://... hoặc uploads/..."
-                                    />
-                                </div>
-                            </div>
-
-                            {/* Image Preview Box if image URL provided */}
-                            {formData.image && (
-                                <div className="p-3 rounded-2xl bg-gray-50 border border-gray-200 flex items-center gap-3">
-                                    <div className="w-14 h-14 rounded-xl border border-gray-200 overflow-hidden bg-white flex-shrink-0 flex items-center justify-center">
-                                        <img
-                                            src={getImageUrl(formData.image)}
-                                            alt="Preview"
-                                            className="w-full h-full object-cover"
-                                            onError={(e) => {
-                                                (e.currentTarget as HTMLElement).style.display = 'none';
-                                            }}
-                                        />
-                                    </div>
-                                    <div className="min-w-0">
-                                        <span className="text-[11px] font-bold text-gray-700 block">Xem trước ảnh danh mục</span>
-                                        <span className="text-[10px] text-gray-400 truncate block">{formData.image}</span>
-                                    </div>
-                                </div>
-                            )}
-
-                            {/* Mô tả */}
                             <div className="space-y-1.5">
                                 <label className="block text-xs font-bold text-gray-700">
-                                    Mô tả danh mục
+                                    Thứ tự sắp xếp
                                 </label>
-                                <textarea
-                                    rows={3}
-                                    value={formData.description}
-                                    onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                                    className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white text-xs text-gray-800 outline-none focus:border-neutral-900 focus:ring-2 focus:ring-neutral-900/10 transition resize-none"
-                                    placeholder="Mô tả tóm tắt về danh mục này..."
+                                <input
+                                    type="number"
+                                    min="0"
+                                    value={formData.sortOrder}
+                                    onChange={(e) => setFormData({ ...formData, sortOrder: Number(e.target.value) })}
+                                    className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white text-xs text-gray-800 outline-none focus:border-neutral-900 focus:ring-2 focus:ring-neutral-900/10 transition"
                                 />
+                                <span className="text-[10px] text-gray-400 block">Số nhỏ hiển thị trước</span>
                             </div>
 
-                            {/* Modal Actions */}
                             <div className="flex justify-end gap-3 pt-4 border-t border-gray-100">
                                 <button
                                     type="button"
@@ -762,7 +707,7 @@ const CategoryPage: React.FC = () => {
                                             <span>Đang lưu...</span>
                                         </>
                                     ) : (
-                                        <span>{editingId ? 'Lưu thay đổi' : 'Thêm mới ngay'}</span>
+                                        <span>{editingId ? 'Lưu thay đổi' : 'Thêm mới'}</span>
                                     )}
                                 </button>
                             </div>
@@ -771,62 +716,55 @@ const CategoryPage: React.FC = () => {
                 </div>
             )}
 
-            {/* ================= MODAL XÁC NHẬN XÓA / KHÔI PHỤC ================= */}
-            {confirmModal.isOpen && confirmModal.category && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200">
+            {confirmModal.isOpen && (
+                <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200">
                     <div
                         className="bg-white rounded-3xl shadow-2xl w-full max-w-sm overflow-hidden p-6 border border-gray-100 space-y-4 animate-in zoom-in-95 duration-200 text-center"
                         onClick={(e) => e.stopPropagation()}
                     >
-                        <div className={`w-12 h-12 rounded-2xl mx-auto flex items-center justify-center ${confirmModal.type === 'delete'
-                            ? 'bg-red-50 text-red-600'
-                            : 'bg-emerald-50 text-emerald-600'
-                            }`}>
-                            {confirmModal.type === 'delete' ? (
-                                <AlertTriangle size={24} />
-                            ) : (
-                                <RotateCcw size={24} />
-                            )}
+                        <div className={`w-12 h-12 rounded-2xl mx-auto flex items-center justify-center ${
+                            confirmModal.iconType === 'delete'
+                                ? 'bg-red-50 text-red-600'
+                                : confirmModal.iconType === 'restore'
+                                ? 'bg-emerald-50 text-emerald-600'
+                                : 'bg-indigo-50 text-indigo-600'
+                        }`}>
+                            {confirmModal.iconType === 'delete' && <AlertTriangle size={24} />}
+                            {confirmModal.iconType === 'restore' && <RotateCcw size={24} />}
+                            {confirmModal.iconType === 'save' && <Sparkles size={24} />}
                         </div>
 
                         <div className="space-y-1">
                             <h4 className="text-base font-black text-gray-900">
-                                {confirmModal.type === 'delete'
-                                    ? 'Đưa vào thùng rác?'
-                                    : 'Khôi phục danh mục?'}
+                                {confirmModal.title}
                             </h4>
-                            <p className="text-xs text-gray-500">
-                                {confirmModal.type === 'delete' ? (
-                                    <>
-                                        Bạn có chắc muốn chuyển danh mục{' '}
-                                        <strong className="text-gray-900">"{confirmModal.category.name}"</strong> vào thùng rác?
-                                    </>
-                                ) : (
-                                    <>
-                                        Khôi phục danh mục{' '}
-                                        <strong className="text-gray-900">"{confirmModal.category.name}"</strong> hoạt động trở lại?
-                                    </>
-                                )}
-                            </p>
+                            <div className="text-xs text-gray-500 leading-relaxed">
+                                {confirmModal.message}
+                            </div>
                         </div>
 
                         <div className="flex items-center justify-center gap-3 pt-2">
                             <button
                                 type="button"
-                                onClick={() => setConfirmModal({ isOpen: false, type: 'delete', category: null })}
+                                onClick={() => setConfirmModal(prev => ({ ...prev, isOpen: false }))}
                                 className="flex-1 py-2.5 rounded-xl border border-gray-200 text-xs font-bold text-gray-600 hover:bg-gray-50 transition cursor-pointer"
                             >
                                 Hủy bỏ
                             </button>
                             <button
                                 type="button"
-                                onClick={handleConfirmAction}
-                                className={`flex-1 py-2.5 rounded-xl text-white text-xs font-bold transition shadow-sm cursor-pointer active:scale-95 ${confirmModal.type === 'delete'
-                                    ? 'bg-red-600 hover:bg-red-700 shadow-red-600/30'
-                                    : 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-600/30'
-                                    }`}
+                                disabled={submitting}
+                                onClick={confirmModal.action}
+                                className={`flex-1 py-2.5 rounded-xl text-white text-xs font-bold transition shadow-sm cursor-pointer active:scale-95 disabled:opacity-50 flex items-center justify-center gap-1.5 ${confirmModal.buttonColor}`}
                             >
-                                {confirmModal.type === 'delete' ? 'Xác nhận xóa' : 'Khôi phục ngay'}
+                                {submitting ? (
+                                    <>
+                                        <RefreshCw size={13} className="animate-spin" />
+                                        <span>Đang lưu...</span>
+                                    </>
+                                ) : (
+                                    <span>{confirmModal.confirmText}</span>
+                                )}
                             </button>
                         </div>
                     </div>

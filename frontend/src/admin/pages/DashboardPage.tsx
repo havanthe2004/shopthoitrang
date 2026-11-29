@@ -30,7 +30,6 @@ import {
     Warehouse,
     ClipboardList,
     Clock,
-    Flame,
     Trophy,
     Tag,
     ExternalLink
@@ -43,6 +42,9 @@ interface DashboardStats {
     totalUsers: number;
     totalOrders: number;
     totalRevenue: number;
+    totalCost?: number;
+    totalProfit?: number;
+    profitMargin?: number;
 }
 
 interface ChartItem {
@@ -74,12 +76,10 @@ const DashboardPage: React.FC = () => {
     const [isRefreshing, setIsRefreshing] = useState(false);
     const [chartType, setChartType] = useState<'area' | 'bar'>('area');
 
-    // Bộ lọc Doanh thu
     const [revFilter, setRevFilter] = useState('month');
     const [revStart, setRevStart] = useState('');
     const [revEnd, setRevEnd] = useState('');
 
-    // Bộ lọc Top sản phẩm (Mặc định chọn 'year' để hiển thị đầy đủ dữ liệu tốt nhất)
     const [topFilter, setTopFilter] = useState('year');
     const [topStart, setTopStart] = useState('');
     const [topEnd, setTopEnd] = useState('');
@@ -116,7 +116,6 @@ const DashboardPage: React.FC = () => {
 
     useEffect(() => {
         fetchDashboardData();
-        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [revFilter, revStart, revEnd, topFilter, topStart, topEnd]);
 
     const formatCurrency = (amount: number) => {
@@ -126,20 +125,16 @@ const DashboardPage: React.FC = () => {
         }).format(amount);
     };
 
-    // Format nhãn ngày hiển thị cho Tooltip và Trục hoành
     const formatDateLabel = (label: string) => {
         if (!label) return '';
-        // YYYY-MM
         if (/^\d{4}-\d{2}$/.test(label)) {
             const [y, m] = label.split('-');
             return `Tháng ${m}/${y}`;
         }
-        // YYYY-Wxx
         if (/^\d{4}-W\d{2}$/.test(label)) {
             const [y, w] = label.split('-W');
             return `Tuần ${w}, ${y}`;
         }
-        // YYYY-MM-DD
         if (/^\d{4}-\d{2}-\d{2}$/.test(label)) {
             const [y, m, d] = label.split('-');
             return `${d}/${m}/${y}`;
@@ -147,7 +142,6 @@ const DashboardPage: React.FC = () => {
         return label;
     };
 
-    // Custom Tooltip cho Recharts
     const CustomTooltip = ({ active, payload, label }: any) => {
         if (active && payload && payload.length) {
             return (
@@ -166,14 +160,6 @@ const DashboardPage: React.FC = () => {
         return null;
     };
 
-    // Tính toán các chỉ số phái sinh
-    const averageOrderValue = useMemo(() => {
-        if (data.stats.totalOrders > 0) {
-            return data.stats.totalRevenue / data.stats.totalOrders;
-        }
-        return 0;
-    }, [data.stats]);
-
     const maxSold = useMemo(() => {
         if (!data.topProducts || data.topProducts.length === 0) return 1;
         return Math.max(...data.topProducts.map(p => Number(p.totalSold) || 0), 1);
@@ -191,9 +177,7 @@ const DashboardPage: React.FC = () => {
 
     return (
         <div className="space-y-6 pb-12 font-sans animate-in fade-in duration-200">
-            {/* 1. EXECUTIVE WELCOME BANNER */}
             <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-neutral-900 via-neutral-900 to-slate-800 text-white p-6 lg:p-8 shadow-xl border border-white/10">
-                {/* Decorative glowing gradient accents */}
                 <div className="absolute -right-20 -top-20 w-72 h-72 bg-red-600/20 rounded-full blur-3xl pointer-events-none" />
                 <div className="absolute right-1/4 -bottom-24 w-80 h-80 bg-rose-500/10 rounded-full blur-3xl pointer-events-none" />
 
@@ -208,7 +192,6 @@ const DashboardPage: React.FC = () => {
                         </p>
                     </div>
 
-                    {/* Quick Action Shortcuts */}
                     <div className="flex flex-wrap items-center gap-2.5">
                         <Link
                             to="/admin/products/add"
@@ -239,9 +222,7 @@ const DashboardPage: React.FC = () => {
                 </div>
             </div>
 
-            {/* 2. STATS OVERVIEW CARDS */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-                {/* DOANH THU */}
                 <div className="bg-white/90 backdrop-blur-md p-6 rounded-3xl border border-gray-100 shadow-sm hover:shadow-md transition-all duration-300 relative overflow-hidden group">
                     <div className="flex items-start justify-between">
                         <div className="space-y-1">
@@ -261,13 +242,20 @@ const DashboardPage: React.FC = () => {
                             <DollarSign size={22} className="stroke-[2.5]" />
                         </div>
                     </div>
-                    <div className="mt-4 pt-3 border-t border-gray-100/80 flex items-center justify-between text-[11px] text-gray-400">
-                        <span>AOV (Giá trị TB/Đơn):</span>
-                        <strong className="text-gray-700 font-bold">{formatCurrency(averageOrderValue)}</strong>
+                    <div className="mt-4 pt-3 border-t border-gray-100/80 space-y-1.5 text-[11px]">
+                        <div className="flex items-center justify-between text-gray-400">
+                            <span>Lợi nhuận gộp:</span>
+                            <strong className="text-emerald-600 font-extrabold">{formatCurrency(data.stats.totalProfit || 0)}</strong>
+                        </div>
+                        <div className="flex items-center justify-between text-gray-400">
+                            <span>Tỷ suất lợi nhuận:</span>
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-black text-[10px] border border-emerald-200">
+                                {data.stats.profitMargin || 0}%
+                            </span>
+                        </div>
                     </div>
                 </div>
 
-                {/* ĐƠN HÀNG */}
                 <Link
                     to="/admin/orders"
                     className="bg-white/90 backdrop-blur-md p-6 rounded-3xl border border-gray-100 shadow-sm hover:shadow-md transition-all duration-300 relative overflow-hidden group block"
@@ -298,7 +286,6 @@ const DashboardPage: React.FC = () => {
                     </div>
                 </Link>
 
-                {/* NGƯỜI DÙNG */}
                 <Link
                     to="/admin/users"
                     className="bg-white/90 backdrop-blur-md p-6 rounded-3xl border border-gray-100 shadow-sm hover:shadow-md transition-all duration-300 relative overflow-hidden group block"
@@ -329,7 +316,6 @@ const DashboardPage: React.FC = () => {
                     </div>
                 </Link>
 
-                {/* QUẢN TRỊ VIÊN */}
                 <Link
                     to="/admin/staffs"
                     className="bg-white/90 backdrop-blur-md p-6 rounded-3xl border border-gray-100 shadow-sm hover:shadow-md transition-all duration-300 relative overflow-hidden group block"
@@ -361,7 +347,6 @@ const DashboardPage: React.FC = () => {
                 </Link>
             </div>
 
-            {/* 3. REVENUE CHART SECTION */}
             <div className="bg-white/90 backdrop-blur-md p-6 lg:p-8 rounded-3xl border border-gray-100 shadow-sm">
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 pb-4 border-b border-gray-100">
                     <div>
@@ -378,9 +363,7 @@ const DashboardPage: React.FC = () => {
                         </p>
                     </div>
 
-                    {/* Chart Controls & Filter */}
                     <div className="flex flex-wrap items-center gap-2.5">
-                        {/* Toggle Area vs Bar Chart */}
                         <div className="bg-gray-100 p-1 rounded-xl flex items-center gap-1">
                             <button
                                 type="button"
@@ -406,7 +389,6 @@ const DashboardPage: React.FC = () => {
                             </button>
                         </div>
 
-                        {/* Filter select */}
                         <select
                             value={revFilter}
                             onChange={(e) => setRevFilter(e.target.value)}
@@ -418,7 +400,6 @@ const DashboardPage: React.FC = () => {
                             <option value="custom">Tùy chỉnh ngày</option>
                         </select>
 
-                        {/* Custom Date Pickers */}
                         {revFilter === 'custom' && (
                             <div className="flex items-center gap-1.5 bg-gray-50 px-2 py-1 rounded-xl border border-gray-200 text-xs font-medium">
                                 <input
@@ -439,7 +420,6 @@ const DashboardPage: React.FC = () => {
                     </div>
                 </div>
 
-                {/* Chart Canvas */}
                 <div className="w-full h-[360px]">
                     {loading ? (
                         <div className="flex flex-col items-center justify-center h-full text-gray-400 gap-2">
@@ -517,11 +497,8 @@ const DashboardPage: React.FC = () => {
                 </div>
             </div>
 
-            {/* 4. TOP SELLING PRODUCTS & EXECUTIVE SPOTLIGHT GRID */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                {/* Left: Top Products Leaderboard Table (col-span-8) */}
                 <div className="lg:col-span-8 bg-white/90 backdrop-blur-md p-6 lg:p-8 rounded-3xl border border-gray-100 shadow-sm space-y-6">
-                    {/* Header & Filter Controls */}
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-gray-100">
                         <div className="flex items-center gap-3">
                             <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-amber-500/10 to-red-500/10 text-amber-500 flex items-center justify-center shadow-xs">
@@ -540,7 +517,6 @@ const DashboardPage: React.FC = () => {
                             </div>
                         </div>
 
-                        {/* Top Products Filter Segmented Buttons */}
                         <div className="flex flex-wrap items-center gap-1.5 bg-gray-100/80 p-1 rounded-2xl border border-gray-200/50">
                             {[
                                 { key: 'year', label: 'Năm nay' },
@@ -562,7 +538,6 @@ const DashboardPage: React.FC = () => {
                         </div>
                     </div>
 
-                    {/* Date Picker if 'custom' is active */}
                     {topFilter === 'custom' && (
                         <div className="flex flex-wrap items-center gap-2 bg-gray-50 p-3 rounded-2xl border border-gray-200 text-xs animate-in fade-in duration-200">
                             <span className="text-gray-500 font-medium">Khoảng ngày:</span>
@@ -582,7 +557,6 @@ const DashboardPage: React.FC = () => {
                         </div>
                     )}
 
-                    {/* KPI Performance Summary Strip */}
                     {data.topProducts.length > 0 && (
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3.5 rounded-2xl bg-gradient-to-r from-gray-50 via-gray-50 to-red-50/30 border border-gray-100 text-xs">
                             <div className="flex items-center gap-2.5">
@@ -619,7 +593,6 @@ const DashboardPage: React.FC = () => {
                         </div>
                     )}
 
-                    {/* Table */}
                     <div className="overflow-x-auto">
                         <table className="w-full text-left text-xs">
                             <thead>
@@ -669,7 +642,6 @@ const DashboardPage: React.FC = () => {
                                             ? Math.round((revenue / topProductsSummary.totalRevenue) * 100)
                                             : 0;
 
-                                        // Badge styling for Top 1, 2, 3
                                         const getRankBadge = (rank: number) => {
                                             if (rank === 0) {
                                                 return (
@@ -701,14 +673,12 @@ const DashboardPage: React.FC = () => {
 
                                         return (
                                             <tr key={p.productId || index} className="group hover:bg-slate-50/70 transition-colors">
-                                                {/* Rank Badge */}
                                                 <td className="py-4 text-center">
                                                     <div className="inline-flex justify-center">
                                                         {getRankBadge(index)}
                                                     </div>
                                                 </td>
 
-                                                {/* Product Details with Thumbnail */}
                                                 <td className="py-4 pr-3">
                                                     <div className="flex items-center gap-3">
                                                         <div className="w-11 h-11 rounded-xl border border-gray-100 overflow-hidden bg-gray-50 flex-shrink-0 shadow-2xs">
@@ -747,7 +717,6 @@ const DashboardPage: React.FC = () => {
                                                     </div>
                                                 </td>
 
-                                                {/* Average Price */}
                                                 <td className="py-4 px-2 text-center">
                                                     <span className="font-bold text-gray-700 text-xs">
                                                         {formatCurrency(avgPrice)}
@@ -755,7 +724,6 @@ const DashboardPage: React.FC = () => {
                                                     <span className="text-[10px] text-gray-400 block">/ cái</span>
                                                 </td>
 
-                                                {/* Sold Count & Progress Bar */}
                                                 <td className="py-4 px-3 text-center">
                                                     <div className="inline-flex flex-col items-center">
                                                         <div className="flex items-center gap-1.5">
@@ -775,14 +743,12 @@ const DashboardPage: React.FC = () => {
                                                     </div>
                                                 </td>
 
-                                                {/* Revenue */}
                                                 <td className="py-4 pl-2 pr-2 text-right">
                                                     <span className="font-black text-red-600 text-xs tracking-tight">
                                                         {formatCurrency(revenue)}
                                                     </span>
                                                 </td>
 
-                                                {/* Direct Link */}
                                                 <td className="py-4 pr-3 text-center">
                                                     <Link
                                                         to="/admin/products"
@@ -801,12 +767,9 @@ const DashboardPage: React.FC = () => {
                     </div>
                 </div>
 
-                {/* Right: Best Seller Spotlight & Quick Shortcuts (col-span-4) */}
                 <div className="lg:col-span-4 space-y-6">
-                    {/* Top 1 Best-Seller Performer Spotlight */}
                     {topProductsSummary.top1 && (
                         <div className="relative overflow-hidden bg-gradient-to-br from-amber-500/5 via-orange-500/5 to-red-500/10 p-6 rounded-3xl border border-amber-200/60 shadow-sm space-y-4">
-                            {/* Decorative ambient glow */}
                             <div className="absolute -right-10 -top-10 w-32 h-32 bg-amber-400/20 rounded-full blur-2xl pointer-events-none" />
 
                             <div className="flex items-center justify-between relative z-10">
@@ -818,7 +781,6 @@ const DashboardPage: React.FC = () => {
                                 </span>
                             </div>
 
-                            {/* Product Visual */}
                             <div className="relative z-10 space-y-3 pt-1">
                                 {topProductsSummary.top1.imageUrl ? (
                                     <div className="w-full h-40 rounded-2xl overflow-hidden border border-amber-200/50 bg-white shadow-inner">
@@ -851,7 +813,6 @@ const DashboardPage: React.FC = () => {
                                 </div>
                             </div>
 
-                            {/* Metric Highlights */}
                             <div className="grid grid-cols-2 gap-2.5 pt-2 border-t border-amber-200/50 relative z-10">
                                 <div className="bg-white/90 p-3 rounded-2xl border border-amber-100/80">
                                     <span className="text-[10px] text-gray-400 uppercase font-bold tracking-wider block">Đã tiêu thụ</span>
@@ -878,7 +839,6 @@ const DashboardPage: React.FC = () => {
                         </div>
                     )}
 
-                    {/* Operation Shortcuts */}
                     <div className="bg-white/90 backdrop-blur-md p-6 rounded-3xl border border-gray-100 shadow-sm space-y-4">
                         <div className="flex items-center gap-2">
                             <Sparkles size={16} className="text-red-600" />

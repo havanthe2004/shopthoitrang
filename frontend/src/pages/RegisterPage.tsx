@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -26,7 +26,7 @@ const RegisterPage = () => {
             await registerAPI(data);
             alert('Đăng ký thành công! Hãy đăng nhập để bắt đầu mua sắm.');
             navigate('/login');
-        } catch (err: unknown) {
+        } catch (err: any) {
             setServerError(err.response?.data?.message || 'Email hoặc số điện thoại đã tồn tại.');
         }
     };
@@ -40,7 +40,6 @@ const RegisterPage = () => {
                 </div>
 
                 <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 text-[13px]">
-                    {/* Họ tên */}
                     <div className="flex flex-col gap-1">
                         <label className="font-bold text-gray-700">Họ và tên *</label>
                         <input
@@ -50,7 +49,6 @@ const RegisterPage = () => {
                         {errors.name && <span className="text-red-600 text-[11px] italic">{errors.name.message}</span>}
                     </div>
 
-                    {/* Số điện thoại */}
                     <div className="flex flex-col gap-1">
                         <label className="font-bold text-gray-700">Số điện thoại *</label>
                         <input
@@ -62,7 +60,6 @@ const RegisterPage = () => {
                         {errors.phone && <span className="text-red-600 text-[11px] italic">{errors.phone.message}</span>}
                     </div>
 
-                    {/* Email */}
                     <div className="flex flex-col gap-1">
                         <label className="font-bold text-gray-700">Địa chỉ Email *</label>
                         <input
@@ -73,7 +70,6 @@ const RegisterPage = () => {
                         {errors.email && <span className="text-red-600 text-[11px] italic">{errors.email.message}</span>}
                     </div>
 
-                    {/* Mật khẩu */}
                     <div className="flex flex-col gap-1">
                         <label className="font-bold text-gray-700">Mật khẩu *</label>
                         <input
@@ -85,7 +81,6 @@ const RegisterPage = () => {
                         {errors.password && <span className="text-red-600 text-[11px] italic leading-tight">{errors.password.message}</span>}
                     </div>
 
-                    {/* Nhập lại mật khẩu */}
                     <div className="flex flex-col gap-1">
                         <label className="font-bold text-gray-700">Nhập lại mật khẩu *</label>
                         <input

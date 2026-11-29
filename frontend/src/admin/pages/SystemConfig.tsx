@@ -3,7 +3,7 @@ import { systemConfigService } from '../services/systemConfigService';
 import { websiteConfigSchema } from '../../schemas/systemConfigSchema';
 import {
     LayoutDashboard, Image as ImageIcon, Info, Save, Plus,
-    Trash2, Power, Globe, Mail, Phone, MapPin, RefreshCcw, Eye, EyeOff, History, Search, ChevronLeft, ChevronRight
+    Trash2, Globe, Mail, Phone, MapPin, RefreshCcw, Eye, EyeOff, History, Search, ChevronLeft, ChevronRight
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 
@@ -16,10 +16,8 @@ const SystemConfig = () => {
     const [logLimit] = useState(10);
     const [loading, setLoading] = useState(false);
     const [errors, setErrors] = useState<any>({});
-    // State cho Website
     const [website, setWebsite] = useState({ siteName: '', email: '', phone: '', address: '' });
 
-    // State cho Banner
     const [banners, setBanners] = useState<any[]>([]);
     const [bannerFile, setBannerFile] = useState<File | null>(null);
     const [bannerLink, setBannerLink] = useState('');
@@ -63,7 +61,7 @@ const SystemConfig = () => {
         try {
             await systemConfigService.toggleBanner(id);
             toast.success("Đã thay đổi trạng thái banner");
-            loadData(); // Tải lại danh sách
+            loadData(); 
         } catch (err) { toast.error("Không thể thay đổi trạng thái"); }
     };
     const handleAddBanner = async (e: React.FormEvent) => {
@@ -105,7 +103,6 @@ const SystemConfig = () => {
         }
     };
 
-    // Cập nhật useEffect để tự load logs khi chuyển Tab
     useEffect(() => {
         if (activeTab === 'logs') {
             loadLogs(1, searchName);
@@ -126,7 +123,6 @@ const SystemConfig = () => {
                     </div>
                 </div>
 
-                {/* Tabs */}
                 <div className="flex gap-2 mb-6 bg-white p-1.5 rounded-2xl w-fit border border-slate-200 shadow-sm">
                     <button
                         onClick={() => setActiveTab('info')}
@@ -148,7 +144,6 @@ const SystemConfig = () => {
                     </button>
                 </div>
 
-                {/* Content - Tab Info */}
                 {activeTab === 'info' && (
                     <div className="bg-white rounded-[2.5rem] shadow-xl border border-slate-200 p-10 animate-in fade-in zoom-in duration-300">
                         <form onSubmit={handleUpdateWebsite} className="grid grid-cols-2 gap-8">
@@ -201,10 +196,8 @@ const SystemConfig = () => {
                     </div>
                 )}
 
-                {/* Content - Tab Banners */}
                 {activeTab === 'banners' && (
                     <div className="space-y-8 animate-in fade-in zoom-in duration-300">
-                        {/* Form thêm banner */}
                         <div className="bg-white rounded-[2.5rem] shadow-xl border border-slate-200 p-8">
                             <form onSubmit={handleAddBanner} className="flex items-end gap-4">
                                 <div className="flex-1">
@@ -223,7 +216,6 @@ const SystemConfig = () => {
                             </form>
                         </div>
 
-                        {/* Danh sách Banner */}
                         <div className="grid grid-cols-2 gap-6">
                             {banners.map(banner => (
                                 <div key={banner.bannerId} className="bg-white rounded-[2rem] overflow-hidden shadow-lg border border-slate-200 group relative">
@@ -244,7 +236,6 @@ const SystemConfig = () => {
                                         </div>
                                         <button onClick={() => handleDeleteBanner(banner.bannerId)} className="p-2 text-rose-500 hover:bg-rose-50 rounded-lg transition-colors"><Trash2 size={16} /></button>
                                     </div>
-                                    {/* Overlay Status */}
                                     <div className={`absolute top-4 right-4 px-3 py-1 rounded-full text-[8px] font-black uppercase ${banner.isActive ? 'bg-emerald-500 text-white' : 'bg-slate-400 text-white'}`}>
                                         {banner.isActive ? 'Đang bật' : 'Đang ẩn'}
                                     </div>
@@ -256,7 +247,6 @@ const SystemConfig = () => {
 
                 {activeTab === 'logs' && (
                     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
-                        {/* Bộ lọc */}
                         <div className="bg-white p-4 rounded-[2rem] shadow-sm border border-slate-200 flex gap-4 items-center">
                             <div className="relative flex-1">
                                 <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
@@ -277,7 +267,6 @@ const SystemConfig = () => {
                             </button>
                         </div>
 
-                        {/* Bảng Logs */}
                         <div className="bg-white rounded-[2.5rem] shadow-xl border border-slate-200 overflow-hidden">
                             <table className="w-full text-left border-collapse">
                                 <thead>
@@ -323,7 +312,6 @@ const SystemConfig = () => {
                                 </tbody>
                             </table>
 
-                            {/* Phân trang */}
                             <div className="p-6 bg-slate-50 border-t border-slate-100 flex justify-between items-center">
                                 <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
                                     Tổng số: {logPagination.total} thao tác

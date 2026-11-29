@@ -24,7 +24,9 @@ api.interceptors.response.use(
 
     if (error.response?.status === 403 && error.response.data.isBlocked) {
       toast.error("Tài khoản của bạn đã bị khóa bởi Quản trị viên!");
-      localStorage.clear();
+      localStorage.removeItem('token');
+      localStorage.removeItem('refreshToken');
+      localStorage.removeItem('userInfo');
       setTimeout(() => {
         window.location.href = '/login';
       }, 4000);
@@ -41,7 +43,9 @@ api.interceptors.response.use(
 
       const refreshToken = localStorage.getItem('refreshToken');
       if (!refreshToken) {
-        localStorage.clear();
+        localStorage.removeItem('token');
+        localStorage.removeItem('refreshToken');
+        localStorage.removeItem('userInfo');
         window.location.href = '/login';
         return Promise.reject(error);
       }

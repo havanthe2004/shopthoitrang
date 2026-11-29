@@ -28,7 +28,6 @@ import type { RootState } from '../../redux/store';
 import { createAdminSchema, updateAdminSchema } from '../../schemas/addadminSchema';
 import Pagination from '../components/Pagination';
 
-// ================= TYPES & INTERFACES =================
 interface AdminItem {
     adminId: number;
     username: string;
@@ -49,12 +48,10 @@ interface ConfirmToggleState {
 const AdminManagement: React.FC = () => {
     const { currentAdmin } = useSelector((state: RootState) => state.adminAuth);
 
-    // ================= STATES =================
     const [admins, setAdmins] = useState<AdminItem[]>([]);
     const [loading, setLoading] = useState(false);
     const [submitting, setSubmitting] = useState(false);
 
-    // Filter & Pagination
     const [params, setParams] = useState({
         page: 1,
         limit: 10,
@@ -64,7 +61,6 @@ const AdminManagement: React.FC = () => {
     });
     const [meta, setMeta] = useState({ totalItems: 0, totalPages: 1, currentPage: 1 });
 
-    // Modal Edit / Add
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [editingAdmin, setEditingAdmin] = useState<AdminItem | null>(null);
     const [formData, setFormData] = useState({
@@ -78,7 +74,6 @@ const AdminManagement: React.FC = () => {
     const [showPassword, setShowPassword] = useState(false);
     const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
-    // Confirm Toggle (Lock/Unlock) Dialog
     const [confirmToggle, setConfirmToggle] = useState<ConfirmToggleState>({
         isOpen: false,
         adminId: 0,
@@ -87,7 +82,6 @@ const AdminManagement: React.FC = () => {
         isActive: false
     });
 
-    // ================= DATA FETCHING =================
     const fetchAdmins = async () => {
         setLoading(true);
         try {
@@ -116,7 +110,6 @@ const AdminManagement: React.FC = () => {
         return () => clearTimeout(timer);
     }, [params]);
 
-    // ================= STATS COMPUTATION =================
     const stats = useMemo(() => {
         const total = meta.totalItems || admins.length;
         const active = admins.filter((a) => a.isActive).length;
@@ -124,7 +117,6 @@ const AdminManagement: React.FC = () => {
         return { total, active, blocked };
     }, [admins, meta.totalItems]);
 
-    // ================= MODAL HANDLERS =================
     const openAddModal = () => {
         setEditingAdmin(null);
         setFormData({
@@ -161,7 +153,6 @@ const AdminManagement: React.FC = () => {
         setErrors({});
     };
 
-    // ================= FORM SUBMISSION =================
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setSubmitting(true);
@@ -207,7 +198,6 @@ const AdminManagement: React.FC = () => {
         }
     };
 
-    // ================= TOGGLE STATUS (LOCK / UNLOCK) =================
     const triggerToggle = (admin: AdminItem) => {
         if (admin.adminId === currentAdmin?.adminId) {
             toast.warning('Bạn không thể tự khóa tài khoản của chính mình!');
@@ -246,7 +236,6 @@ const AdminManagement: React.FC = () => {
         }
     };
 
-    // ================= HELPERS =================
     const handlePageChange = (page: number) => {
         if (page < 1 || page > meta.totalPages) return;
         setParams((prev) => ({ ...prev, page }));
@@ -297,9 +286,7 @@ const AdminManagement: React.FC = () => {
 
     return (
         <div className="space-y-6 pb-12 font-sans animate-in fade-in duration-200">
-            {/* ================= 1. EXECUTIVE WELCOME BANNER ================= */}
             <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-neutral-900 via-neutral-900 to-slate-800 text-white p-6 lg:p-8 shadow-xl border border-white/10">
-                {/* Decorative background glows */}
                 <div className="absolute -right-20 -top-20 w-72 h-72 bg-red-600/20 rounded-full blur-3xl pointer-events-none" />
                 <div className="absolute right-1/4 -bottom-24 w-80 h-80 bg-rose-500/10 rounded-full blur-3xl pointer-events-none" />
 
@@ -336,7 +323,6 @@ const AdminManagement: React.FC = () => {
                     </div>
                 </div>
 
-                {/* Micro Stat Chips */}
                 <div className="mt-6 pt-5 border-t border-white/10 flex flex-wrap items-center gap-4 text-xs">
                     <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/5 border border-white/10 backdrop-blur-xs">
                         <Users className="text-red-400" size={14} />
@@ -365,9 +351,7 @@ const AdminManagement: React.FC = () => {
                 </div>
             </div>
 
-            {/* ================= 2. KPI SUMMARY CARDS ================= */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                {/* Card 1: Total Staff */}
                 <div className="bg-white/90 backdrop-blur-md p-5 rounded-3xl border border-gray-100 shadow-sm hover:shadow-md transition-all flex items-center justify-between">
                     <div className="space-y-1">
                         <p className="text-xs font-bold text-gray-500 uppercase tracking-wider">Tổng nhân sự nội bộ</p>
@@ -379,7 +363,6 @@ const AdminManagement: React.FC = () => {
                     </div>
                 </div>
 
-                {/* Card 2: Active Staff */}
                 <div className="bg-white/90 backdrop-blur-md p-5 rounded-3xl border border-gray-100 shadow-sm hover:shadow-md transition-all flex items-center justify-between">
                     <div className="space-y-1">
                         <p className="text-xs font-bold text-emerald-700 uppercase tracking-wider">Đang hoạt động</p>
@@ -391,7 +374,6 @@ const AdminManagement: React.FC = () => {
                     </div>
                 </div>
 
-                {/* Card 3: Blocked Staff */}
                 <div className="bg-white/90 backdrop-blur-md p-5 rounded-3xl border border-gray-100 shadow-sm hover:shadow-md transition-all flex items-center justify-between">
                     <div className="space-y-1">
                         <p className="text-xs font-bold text-rose-700 uppercase tracking-wider">Tài khoản bị khóa</p>
@@ -404,9 +386,7 @@ const AdminManagement: React.FC = () => {
                 </div>
             </div>
 
-            {/* ================= 3. TOOLBAR: SEARCH & FILTERS ================= */}
             <div className="bg-white/90 backdrop-blur-md p-4 lg:p-5 rounded-3xl border border-gray-100 shadow-sm flex flex-col lg:flex-row gap-4 items-center justify-between">
-                {/* Search Bar */}
                 <div className="relative flex-grow max-w-md w-full">
                     <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
                     <input
@@ -427,9 +407,7 @@ const AdminManagement: React.FC = () => {
                     )}
                 </div>
 
-                {/* Filter Tabs & Limit */}
                 <div className="flex flex-wrap items-center gap-3 w-full lg:w-auto justify-end">
-                    {/* Role Filter Tabs */}
                     <div className="flex items-center gap-1 bg-gray-100/80 p-1 rounded-2xl border border-gray-200/60">
                         <button
                             type="button"
@@ -483,7 +461,6 @@ const AdminManagement: React.FC = () => {
                         </button>
                     </div>
 
-                    {/* Status Tabs */}
                     <div className="flex items-center gap-1 bg-gray-100/80 p-1 rounded-2xl border border-gray-200/60">
                         <button
                             type="button"
@@ -524,7 +501,6 @@ const AdminManagement: React.FC = () => {
                         </button>
                     </div>
 
-                    {/* Page Limit Selector */}
                     <select
                         value={params.limit}
                         onChange={(e) => setParams({ ...params, limit: Number(e.target.value), page: 1 })}
@@ -537,7 +513,6 @@ const AdminManagement: React.FC = () => {
                 </div>
             </div>
 
-            {/* ================= 4. STAFF DATA TABLE ================= */}
             <div className="bg-white/90 backdrop-blur-md rounded-3xl border border-gray-100 shadow-sm overflow-hidden">
                 <div className="overflow-x-auto">
                     <table className="w-full text-left border-collapse">
@@ -616,7 +591,6 @@ const AdminManagement: React.FC = () => {
                                             key={admin.adminId}
                                             className="hover:bg-gray-50/60 transition-colors group"
                                         >
-                                            {/* Col 1: Personnel Info */}
                                             <td className="py-4 px-6">
                                                 <div className="flex items-center gap-3.5">
                                                     <div className="relative w-11 h-11 shrink-0">
@@ -657,7 +631,6 @@ const AdminManagement: React.FC = () => {
                                                 </div>
                                             </td>
 
-                                            {/* Col 2: Role */}
                                             <td className="py-4 px-6">
                                                 <span
                                                     className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-bold border shadow-2xs ${roleInfo.bg}`}
@@ -667,7 +640,6 @@ const AdminManagement: React.FC = () => {
                                                 </span>
                                             </td>
 
-                                            {/* Col 3: Phone */}
                                             <td className="py-4 px-6">
                                                 {admin.phone ? (
                                                     <button
@@ -685,7 +657,6 @@ const AdminManagement: React.FC = () => {
                                                 )}
                                             </td>
 
-                                            {/* Col 4: Status */}
                                             <td className="py-4 px-6">
                                                 {admin.isActive ? (
                                                     <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
@@ -700,10 +671,8 @@ const AdminManagement: React.FC = () => {
                                                 )}
                                             </td>
 
-                                            {/* Col 5: Actions */}
                                             <td className="py-4 px-6 text-right">
                                                 <div className="flex items-center justify-end gap-1.5">
-                                                    {/* Edit Button */}
                                                     <button
                                                         type="button"
                                                         onClick={() => openEditModal(admin)}
@@ -713,7 +682,6 @@ const AdminManagement: React.FC = () => {
                                                         <Edit size={16} />
                                                     </button>
 
-                                                    {/* Lock / Unlock Toggle Button */}
                                                     <button
                                                         type="button"
                                                         onClick={() => triggerToggle(admin)}
@@ -747,7 +715,6 @@ const AdminManagement: React.FC = () => {
                     </table>
                 </div>
 
-                {/* Pagination */}
                 <Pagination
                     currentPage={params.page}
                     totalPages={meta.totalPages}
@@ -756,18 +723,14 @@ const AdminManagement: React.FC = () => {
                 />
             </div>
 
-            {/* ================= 5. ADD / EDIT MODAL ================= */}
             {isModalOpen && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-                    {/* Backdrop */}
                     <div
                         className="fixed inset-0 bg-neutral-900/60 backdrop-blur-sm transition-opacity"
                         onClick={closeModal}
                     />
 
-                    {/* Modal Content */}
                     <div className="relative w-full max-w-lg bg-white rounded-3xl shadow-2xl border border-gray-100 overflow-hidden z-10 animate-in fade-in zoom-in-95 duration-200">
-                        {/* Modal Header */}
                         <div className="relative bg-gradient-to-r from-neutral-900 to-slate-800 text-white p-6 border-b border-white/10 flex items-center justify-between">
                             <div className="flex items-center gap-3">
                                 <div className="w-10 h-10 rounded-2xl bg-red-600/20 border border-red-500/30 flex items-center justify-center text-red-400">
@@ -794,10 +757,8 @@ const AdminManagement: React.FC = () => {
                             </button>
                         </div>
 
-                        {/* Modal Body */}
                         <form onSubmit={handleSubmit}>
                             <div className="p-6 space-y-5 max-h-[75vh] overflow-y-auto">
-                                {/* Avatar & Role preview header */}
                                 <div className="flex items-center gap-4 p-4 rounded-2xl bg-gray-50 border border-gray-100">
                                     <div className="relative w-16 h-16 shrink-0">
                                         <img
@@ -836,9 +797,7 @@ const AdminManagement: React.FC = () => {
                                     </div>
                                 </div>
 
-                                {/* Form Fields */}
                                 <div className="space-y-4">
-                                    {/* Username Field */}
                                     <div>
                                         <div className="flex items-center justify-between mb-1.5">
                                             <label className="text-xs font-bold text-gray-700 uppercase tracking-wider flex items-center gap-1.5">
@@ -868,9 +827,7 @@ const AdminManagement: React.FC = () => {
                                         )}
                                     </div>
 
-                                    {/* Password & Confirm Password Grid */}
                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                        {/* Password */}
                                         <div>
                                             <label className="text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
                                                 <Lock size={14} className="text-gray-400" />
@@ -901,7 +858,6 @@ const AdminManagement: React.FC = () => {
                                             )}
                                         </div>
 
-                                        {/* Confirm Password */}
                                         <div>
                                             <label className="text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
                                                 <Lock size={14} className="text-gray-400" />
@@ -933,7 +889,6 @@ const AdminManagement: React.FC = () => {
                                         </div>
                                     </div>
 
-                                    {/* Phone Field */}
                                     <div>
                                         <label className="text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
                                             <Phone size={14} className="text-gray-400" />
@@ -954,7 +909,6 @@ const AdminManagement: React.FC = () => {
                                         )}
                                     </div>
 
-                                    {/* Role Selection Segmented Cards */}
                                     <div>
                                         <div className="flex items-center justify-between mb-2">
                                             <label className="text-xs font-bold text-gray-700 uppercase tracking-wider flex items-center gap-1.5">
@@ -1047,7 +1001,6 @@ const AdminManagement: React.FC = () => {
                                 </div>
                             </div>
 
-                            {/* Modal Footer */}
                             <div className="p-6 bg-gray-50 border-t border-gray-100 flex items-center justify-end gap-3">
                                 <button
                                     type="button"
@@ -1070,10 +1023,8 @@ const AdminManagement: React.FC = () => {
                 </div>
             )}
 
-            {/* ================= 6. IN-APP CONFIRM TOGGLE STATUS MODAL ================= */}
             {confirmToggle.isOpen && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-                    {/* Backdrop */}
                     <div
                         className="fixed inset-0 bg-neutral-900/60 backdrop-blur-sm transition-opacity"
                         onClick={() =>
@@ -1082,9 +1033,7 @@ const AdminManagement: React.FC = () => {
                         }
                     />
 
-                    {/* Dialog Container */}
                     <div className="relative w-full max-w-md bg-white rounded-3xl shadow-2xl border border-gray-100 p-6 space-y-5 z-10 animate-in fade-in zoom-in-95 duration-200">
-                        {/* Icon Header */}
                         <div className="flex items-center gap-4">
                             <div
                                 className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${
@@ -1108,7 +1057,6 @@ const AdminManagement: React.FC = () => {
                             </div>
                         </div>
 
-                        {/* Description Message */}
                         <div
                             className={`p-4 rounded-2xl text-xs leading-relaxed ${
                                 confirmToggle.isActive
@@ -1130,7 +1078,6 @@ const AdminManagement: React.FC = () => {
                             )}
                         </div>
 
-                        {/* Action Buttons */}
                         <div className="flex items-center justify-end gap-3 pt-2">
                             <button
                                 type="button"

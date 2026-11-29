@@ -196,7 +196,6 @@ const AccountInfo: React.FC<AccountInfoProps> = ({ onUserUpdated }) => {
 
     return (
         <div className="space-y-8 animate-in fade-in duration-200">
-            {/* Header Section */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-gray-100">
                 <div>
                     <h2 className="text-xl md:text-2xl font-black text-gray-900 tracking-tight uppercase">
@@ -229,7 +228,6 @@ const AccountInfo: React.FC<AccountInfoProps> = ({ onUserUpdated }) => {
             </div>
 
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
-                {/* Avatar Banner Card */}
                 <div className="p-6 md:p-8 bg-gradient-to-r from-gray-50 via-red-50/20 to-gray-50 rounded-2xl border border-gray-100 flex flex-col md:flex-row items-center gap-6">
                     <div className="relative group shrink-0">
                         <div className="w-28 h-28 md:w-32 md:h-32 rounded-full overflow-hidden border-4 border-white shadow-lg bg-gray-100 ring-2 ring-gray-200/80">
@@ -243,7 +241,6 @@ const AccountInfo: React.FC<AccountInfoProps> = ({ onUserUpdated }) => {
                             />
                         </div>
 
-                        {/* Camera Overlay Trigger */}
                         <button
                             type="button"
                             onClick={() => fileInputRef.current?.click()}
@@ -307,9 +304,7 @@ const AccountInfo: React.FC<AccountInfoProps> = ({ onUserUpdated }) => {
                     </div>
                 </div>
 
-                {/* Form Inputs Grid */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    {/* Họ và tên */}
                     <div className="space-y-2">
                         <label className="flex items-center gap-2 text-xs font-bold text-gray-700 uppercase tracking-wider">
                             <User className="w-4 h-4 text-red-600" />
@@ -336,7 +331,6 @@ const AccountInfo: React.FC<AccountInfoProps> = ({ onUserUpdated }) => {
                         )}
                     </div>
 
-                    {/* Số điện thoại */}
                     <div className="space-y-2">
                         <label className="flex items-center gap-2 text-xs font-bold text-gray-700 uppercase tracking-wider">
                             <Phone className="w-4 h-4 text-red-600" />
@@ -363,7 +357,6 @@ const AccountInfo: React.FC<AccountInfoProps> = ({ onUserUpdated }) => {
                         )}
                     </div>
 
-                    {/* Email (Readonly) */}
                     <div className="space-y-2 md:col-span-2">
                         <div className="flex items-center justify-between">
                             <label className="flex items-center gap-2 text-xs font-bold text-gray-700 uppercase tracking-wider">
@@ -385,7 +378,6 @@ const AccountInfo: React.FC<AccountInfoProps> = ({ onUserUpdated }) => {
                     </div>
                 </div>
 
-                {/* Submit Actions */}
                 {(isEditing || selectedFile) && (
                     <div className="pt-6 border-t border-gray-100 flex flex-col sm:flex-row items-center justify-end gap-3">
                         <button

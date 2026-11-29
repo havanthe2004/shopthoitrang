@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState } from 'react';
 import { productService } from '../services/adminProductService';
 import { adminCategoryService } from '../services/adminCategoryService';
 import {
@@ -6,23 +6,23 @@ import {
     Search,
     Edit3,
     EyeOff,
-    Eye,
     Filter,
     Package,
     Trash2,
     RotateCcw,
     RefreshCw,
-    ExternalLink,
     Layers,
-    AlertTriangle,
     X,
     Tag,
-    ShoppingBag
+    ShoppingBag,
+    ChevronDown,
+    ChevronUp
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import Pagination from '../components/Pagination';
 import { getImageUrl } from '../../utils/imageUrl';
+import BrandFitManager from '../components/BrandFitManager';
 
 interface CategoryOption {
     categoryId: number;
@@ -62,7 +62,6 @@ interface ProductItem {
 const ProductList: React.FC = () => {
     const navigate = useNavigate();
 
-    // ================= STATES =================
     const [products, setProducts] = useState<ProductItem[]>([]);
     const [categories, setCategories] = useState<CategoryOption[]>([]);
     const [meta, setMeta] = useState({ totalItems: 0, totalPages: 1, currentPage: 1 });
@@ -75,8 +74,8 @@ const ProductList: React.FC = () => {
     });
     const [loading, setLoading] = useState(false);
     const [viewMode, setViewMode] = useState<'active' | 'hidden'>('active');
+    const [showBrandFitPanel, setShowBrandFitPanel] = useState(false);
 
-    // Confirm Toggle Status Modal
     const [confirmModal, setConfirmModal] = useState<{
         isOpen: boolean;
         product: ProductItem | null;
@@ -87,8 +86,6 @@ const ProductList: React.FC = () => {
         action: 'hide'
     });
 
-    // ================= FETCH DATA =================
-    // Lấy danh mục cấp 2 cho dropdown filter
     useEffect(() => {
         const fetchCategories = async () => {
             try {
@@ -128,10 +125,8 @@ const ProductList: React.FC = () => {
     useEffect(() => {
         const timeout = setTimeout(() => fetchProducts(), 350);
         return () => clearTimeout(timeout);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [params, viewMode]);
 
-    // ================= HANDLERS =================
     const handleTriggerToggle = (product: ProductItem) => {
         setConfirmModal({
             isOpen: true,
@@ -159,7 +154,6 @@ const ProductList: React.FC = () => {
         }
     };
 
-    // Format currency VND
     const formatCurrency = (val: number) => {
         return new Intl.NumberFormat('vi-VN', {
             style: 'currency',
@@ -169,9 +163,7 @@ const ProductList: React.FC = () => {
 
     return (
         <div className="space-y-6 pb-12 font-sans animate-in fade-in duration-200">
-            {/* 1. EXECUTIVE WELCOME BANNER */}
             <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-neutral-900 via-neutral-900 to-slate-800 text-white p-6 lg:p-8 shadow-xl border border-white/10">
-                {/* Decorative background glows */}
                 <div className="absolute -right-20 -top-20 w-72 h-72 bg-red-600/20 rounded-full blur-3xl pointer-events-none" />
                 <div className="absolute right-1/4 -bottom-24 w-80 h-80 bg-rose-500/10 rounded-full blur-3xl pointer-events-none" />
 
@@ -196,7 +188,6 @@ const ProductList: React.FC = () => {
                         </p>
                     </div>
 
-                    {/* Action Buttons */}
                     <div className="flex flex-wrap items-center gap-3">
                         <div className="flex items-center gap-1 bg-white/10 p-1 rounded-2xl border border-white/10 backdrop-blur-xs">
                             <button
@@ -205,11 +196,10 @@ const ProductList: React.FC = () => {
                                     setViewMode('active');
                                     setParams({ ...params, page: 1 });
                                 }}
-                                className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                                    viewMode === 'active'
+                                className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${viewMode === 'active'
                                         ? 'bg-white text-gray-900 shadow-xs'
                                         : 'text-neutral-300 hover:text-white'
-                                }`}
+                                    }`}
                             >
                                 Đang kinh doanh
                             </button>
@@ -220,11 +210,10 @@ const ProductList: React.FC = () => {
                                     setViewMode('hidden');
                                     setParams({ ...params, page: 1 });
                                 }}
-                                className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                                    viewMode === 'hidden'
+                                className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${viewMode === 'hidden'
                                         ? 'bg-rose-500 text-white shadow-xs'
                                         : 'text-neutral-300 hover:text-white'
-                                }`}
+                                    }`}
                             >
                                 <Trash2 size={13} />
                                 <span>Đã ẩn</span>
@@ -241,7 +230,6 @@ const ProductList: React.FC = () => {
                     </div>
                 </div>
 
-                {/* 3 Micro Stat Chips */}
                 <div className="mt-6 pt-5 border-t border-white/10 flex flex-wrap items-center gap-4 text-xs">
                     <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/5 border border-white/10 backdrop-blur-xs">
                         <Package size={14} className="text-red-400" />
@@ -263,9 +251,33 @@ const ProductList: React.FC = () => {
                 </div>
             </div>
 
-            {/* 2. TOOLBAR: SEARCH & CATEGORY FILTER */}
+            <div className="bg-white/90 backdrop-blur-md rounded-3xl border border-gray-100 shadow-sm overflow-hidden">
+                <button
+                    onClick={() => setShowBrandFitPanel(v => !v)}
+                    className="w-full flex items-center justify-between px-5 py-4 hover:bg-slate-50 transition-colors"
+                >
+                    <div className="flex items-center gap-2">
+                        <Layers size={16} className="text-indigo-400" />
+                        <span className="text-sm font-black text-slate-800 uppercase tracking-wide">
+                            Quản lý Thương hiệu & Form dáng
+                        </span>
+                        <span className="text-[11px] text-slate-400 font-medium">
+                            (nhấn để {showBrandFitPanel ? 'thu gọn' : 'mở rộng'})
+                        </span>
+                    </div>
+                    {showBrandFitPanel
+                        ? <ChevronUp size={16} className="text-slate-400" />
+                        : <ChevronDown size={16} className="text-slate-400" />
+                    }
+                </button>
+                {showBrandFitPanel && (
+                    <div className="px-5 pb-5">
+                        <BrandFitManager />
+                    </div>
+                )}
+            </div>
+
             <div className="bg-white/90 backdrop-blur-md p-4 lg:p-5 rounded-3xl border border-gray-100 shadow-sm flex flex-col md:flex-row gap-4 items-center justify-between">
-                {/* Search Bar */}
                 <div className="relative flex-grow max-w-md w-full">
                     <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
                     <input
@@ -285,7 +297,6 @@ const ProductList: React.FC = () => {
                     )}
                 </div>
 
-                {/* Filter by Category & Refresh */}
                 <div className="flex items-center gap-3 w-full md:w-auto">
                     <div className="flex items-center gap-2 px-3 py-1.5 bg-gray-50 border border-gray-200 rounded-2xl flex-1 md:flex-initial">
                         <Filter size={15} className="text-gray-400" />
@@ -313,7 +324,6 @@ const ProductList: React.FC = () => {
                 </div>
             </div>
 
-            {/* 3. PRODUCT LIST TABLE */}
             <div className="bg-white/90 backdrop-blur-md rounded-3xl border border-gray-100 shadow-sm overflow-hidden">
                 <div className="overflow-x-auto">
                     <table className="w-full text-left text-xs">
@@ -353,8 +363,8 @@ const ProductList: React.FC = () => {
                                             {params.search || params.categoryId
                                                 ? 'Không có sản phẩm nào khớp với bộ lọc tìm kiếm hiện tại.'
                                                 : viewMode === 'active'
-                                                ? 'Cửa hàng chưa có sản phẩm nào. Hãy bấm thêm sản phẩm mới.'
-                                                : 'Chưa có sản phẩm nào bị ẩn khỏi cửa hàng.'}
+                                                    ? 'Cửa hàng chưa có sản phẩm nào. Hãy bấm thêm sản phẩm mới.'
+                                                    : 'Chưa có sản phẩm nào bị ẩn khỏi cửa hàng.'}
                                         </p>
                                         {viewMode === 'active' && !params.search && !params.categoryId && (
                                             <Link
@@ -369,15 +379,12 @@ const ProductList: React.FC = () => {
                                 </tr>
                             ) : (
                                 products.map((p) => {
-                                    // Thumbnail
                                     const firstImage = p.colors?.[0]?.images?.[0]?.url;
 
-                                    // Price calculation
                                     const prices = p.variants?.map((v) => Number(v.price)).filter((pr) => !isNaN(pr)) || [];
                                     const minPrice = prices.length > 0 ? Math.min(...prices) : 0;
                                     const maxPrice = prices.length > 0 ? Math.max(...prices) : 0;
 
-                                    // Stock calculation
                                     const totalStock = p.variants?.reduce((sum, v) => sum + (Number(v.stock) || 0), 0) || 0;
                                     const variantCount = p.variants?.length || 0;
 
@@ -386,14 +393,12 @@ const ProductList: React.FC = () => {
                                             key={p.productId}
                                             className="group hover:bg-red-50/30 transition-colors"
                                         >
-                                            {/* ID */}
                                             <td className="py-4 px-5 text-center">
                                                 <span className="font-mono font-bold text-gray-400 group-hover:text-gray-900 transition-colors">
                                                     #{p.productId}
                                                 </span>
                                             </td>
 
-                                            {/* Product Details with Thumbnail */}
                                             <td className="py-4 px-4">
                                                 <div className="flex items-center gap-3">
                                                     <div className="w-12 h-12 rounded-2xl border border-gray-100 overflow-hidden bg-gray-50 flex-shrink-0 shadow-2xs flex items-center justify-center">
@@ -436,7 +441,6 @@ const ProductList: React.FC = () => {
                                                 </div>
                                             </td>
 
-                                            {/* Stock & Variant Count */}
                                             <td className="py-4 px-4 text-center">
                                                 <div className="inline-flex flex-col items-center">
                                                     {totalStock === 0 ? (
@@ -459,7 +463,6 @@ const ProductList: React.FC = () => {
                                                 </div>
                                             </td>
 
-                                            {/* Price Range */}
                                             <td className="py-4 px-4 text-right">
                                                 {prices.length > 0 ? (
                                                     minPrice === maxPrice ? (
@@ -481,7 +484,6 @@ const ProductList: React.FC = () => {
                                                 )}
                                             </td>
 
-                                            {/* Sold Count */}
                                             <td className="py-4 px-4 text-center">
                                                 <span className="inline-flex items-center gap-1 font-bold text-gray-800 text-xs">
                                                     <ShoppingBag size={12} className="text-gray-400" />
@@ -489,7 +491,6 @@ const ProductList: React.FC = () => {
                                                 </span>
                                             </td>
 
-                                            {/* Color Swatches */}
                                             <td className="py-4 px-4 text-center">
                                                 {p.colors && p.colors.length > 0 ? (
                                                     <div className="flex justify-center items-center gap-1">
@@ -512,7 +513,6 @@ const ProductList: React.FC = () => {
                                                 )}
                                             </td>
 
-                                            {/* Status Badge */}
                                             <td className="py-4 px-4 text-center">
                                                 {p.isActive ? (
                                                     <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-600 border border-emerald-100">
@@ -527,10 +527,8 @@ const ProductList: React.FC = () => {
                                                 )}
                                             </td>
 
-                                            {/* Action Buttons */}
                                             <td className="py-4 px-5 text-center">
                                                 <div className="flex items-center justify-center gap-1.5">
-                                                    {/* Chỉnh sửa */}
                                                     <button
                                                         type="button"
                                                         onClick={() => navigate(`/admin/products/edit/${p.productId}`)}
@@ -540,15 +538,13 @@ const ProductList: React.FC = () => {
                                                         <Edit3 size={15} />
                                                     </button>
 
-                                                    {/* Toggle status (Ẩn / Khôi phục) */}
                                                     <button
                                                         type="button"
                                                         onClick={() => handleTriggerToggle(p)}
-                                                        className={`w-8 h-8 rounded-xl transition flex items-center justify-center shadow-2xs cursor-pointer active:scale-95 ${
-                                                            p.isActive
+                                                        className={`w-8 h-8 rounded-xl transition flex items-center justify-center shadow-2xs cursor-pointer active:scale-95 ${p.isActive
                                                                 ? 'bg-rose-50 text-rose-600 hover:bg-rose-600 hover:text-white'
                                                                 : 'bg-emerald-50 text-emerald-600 hover:bg-emerald-600 hover:text-white'
-                                                        }`}
+                                                            }`}
                                                         title={p.isActive ? 'Ẩn khỏi cửa hàng' : 'Khôi phục sản phẩm'}
                                                     >
                                                         {p.isActive ? <EyeOff size={15} /> : <RotateCcw size={15} />}
@@ -563,7 +559,6 @@ const ProductList: React.FC = () => {
                     </table>
                 </div>
 
-                {/* 4. UNIFIED PAGINATION */}
                 <Pagination
                     currentPage={meta.currentPage}
                     totalPages={meta.totalPages}
@@ -574,7 +569,6 @@ const ProductList: React.FC = () => {
                 />
             </div>
 
-            {/* ================= MODAL XÁC NHẬN ẨN / HIỆN SẢN PHẨM ================= */}
             {confirmModal.isOpen && confirmModal.product && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200">
                     <div
@@ -582,11 +576,10 @@ const ProductList: React.FC = () => {
                         onClick={(e) => e.stopPropagation()}
                     >
                         <div
-                            className={`w-12 h-12 rounded-2xl mx-auto flex items-center justify-center ${
-                                confirmModal.action === 'hide'
+                            className={`w-12 h-12 rounded-2xl mx-auto flex items-center justify-center ${confirmModal.action === 'hide'
                                     ? 'bg-rose-50 text-rose-600'
                                     : 'bg-emerald-50 text-emerald-600'
-                            }`}
+                                }`}
                         >
                             {confirmModal.action === 'hide' ? (
                                 <EyeOff size={24} />
@@ -625,11 +618,10 @@ const ProductList: React.FC = () => {
                             <button
                                 type="button"
                                 onClick={handleConfirmToggle}
-                                className={`flex-1 py-2.5 rounded-xl text-white text-xs font-bold transition shadow-sm cursor-pointer active:scale-95 ${
-                                    confirmModal.action === 'hide'
+                                className={`flex-1 py-2.5 rounded-xl text-white text-xs font-bold transition shadow-sm cursor-pointer active:scale-95 ${confirmModal.action === 'hide'
                                         ? 'bg-rose-600 hover:bg-rose-700 shadow-rose-600/30'
                                         : 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-600/30'
-                                }`}
+                                    }`}
                             >
                                 {confirmModal.action === 'hide' ? 'Xác nhận ẩn' : 'Mở bán lại'}
                             </button>

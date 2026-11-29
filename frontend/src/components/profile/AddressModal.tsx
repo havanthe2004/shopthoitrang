@@ -70,7 +70,7 @@ const AddressModal: React.FC<Props> = ({ isOpen, onClose, onSuccess, initialData
         setValue,
         formState: { isSubmitting, errors }
     } = useForm<AddressFormData>({
-        resolver: zodResolver(addressSchema),
+        resolver: zodResolver(addressSchema) as any,
         defaultValues: {
             receiverName: "",
             phone: "",
@@ -172,15 +172,12 @@ const AddressModal: React.FC<Props> = ({ isOpen, onClose, onSuccess, initialData
 
     return (
         <div className="fixed inset-0 z-[1000] flex items-center justify-center p-4">
-            {/* Backdrop */}
             <div
                 className="fixed inset-0 bg-neutral-900/60 backdrop-blur-xs transition-opacity animate-in fade-in"
                 onClick={onClose}
             />
 
-            {/* Modal Body */}
             <div className="relative w-full max-w-xl bg-white rounded-3xl shadow-2xl border border-gray-100 overflow-hidden z-10 animate-in zoom-in-95 duration-200">
-                {/* Modal Header */}
                 <div className="flex items-center justify-between px-6 py-5 border-b border-gray-100 bg-gray-50/70">
                     <div className="flex items-center gap-2.5">
                         <div className="w-8 h-8 rounded-lg bg-red-100 text-red-600 flex items-center justify-center">
@@ -199,9 +196,7 @@ const AddressModal: React.FC<Props> = ({ isOpen, onClose, onSuccess, initialData
                     </button>
                 </div>
 
-                {/* Form */}
                 <form onSubmit={handleSubmit(onSubmit)} className="p-6 md:p-8 space-y-5">
-                    {/* Receiver & Phone */}
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div className="space-y-1.5">
                             <label className="flex items-center gap-1.5 text-xs font-bold text-gray-700 uppercase tracking-wider">
@@ -260,7 +255,6 @@ const AddressModal: React.FC<Props> = ({ isOpen, onClose, onSuccess, initialData
                         </div>
                     </div>
 
-                    {/* 3 Selects: Tỉnh, Huyện, Xã */}
                     <div className="space-y-3">
                         <label className="flex items-center gap-1.5 text-xs font-bold text-gray-700 uppercase tracking-wider">
                             <MapPin className="w-3.5 h-3.5 text-red-600" />
@@ -331,7 +325,6 @@ const AddressModal: React.FC<Props> = ({ isOpen, onClose, onSuccess, initialData
                         </div>
                     </div>
 
-                    {/* Detail Address */}
                     <div className="space-y-1.5">
                         <label className="text-xs font-bold text-gray-700 uppercase tracking-wider">
                             Địa chỉ cụ thể <span className="text-red-500">*</span>
@@ -360,7 +353,6 @@ const AddressModal: React.FC<Props> = ({ isOpen, onClose, onSuccess, initialData
                         )}
                     </div>
 
-                    {/* Default Checkbox */}
                     <div className="flex items-center gap-3 p-3.5 bg-gray-50 rounded-xl border border-gray-200/80 cursor-pointer">
                         <Controller
                             name="isDefault"
@@ -380,7 +372,6 @@ const AddressModal: React.FC<Props> = ({ isOpen, onClose, onSuccess, initialData
                         </label>
                     </div>
 
-                    {/* Actions */}
                     <div className="pt-4 flex items-center justify-end gap-3 border-t border-gray-100">
                         <button
                             type="button"

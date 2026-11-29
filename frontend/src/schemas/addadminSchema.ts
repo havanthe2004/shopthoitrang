@@ -1,8 +1,5 @@
 import * as z from "zod";
 
-// =======================
-// BASE
-// =======================
 const baseSchema = {
     username: z.string()
         .trim()
@@ -20,13 +17,10 @@ const baseSchema = {
         }),
 
     role: z.enum(["staff", "manager", "admin"], {
-        errorMap: () => ({ message: "Vai trò không hợp lệ" })
+        message: "Vai trò không hợp lệ"
     }),
 };
 
-// =======================
-// CREATE
-// =======================
 export const createAdminSchema = z.object({
     ...baseSchema,
 
@@ -47,9 +41,6 @@ export const createAdminSchema = z.object({
 });
 
 
-// =======================
-// UPDATE
-// =======================
 export const updateAdminSchema = z.object({
     ...baseSchema,
 

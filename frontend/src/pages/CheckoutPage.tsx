@@ -16,8 +16,7 @@ import {
     ShoppingBag,
     Loader2,
     ArrowLeft,
-    AlertCircle,
-    CheckCircle2
+    AlertCircle
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 
@@ -45,10 +44,8 @@ const CheckoutPage = () => {
     const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
     const [hotline, setHotline] = useState('0796419162');
 
-    // Lấy thông tin từ state truyền từ CartPage
     const { totalAmount = 0, selectedIds = [], selectedItems = [] } = state || {};
 
-    // Lấy số hotline từ Backend
     useEffect(() => {
         getWebsiteConfig()
             .then(data => {
@@ -57,14 +54,12 @@ const CheckoutPage = () => {
             .catch(() => {});
     }, []);
 
-    // Điều hướng về giỏ hàng nếu không có state hoặc không có sản phẩm được chọn
     useEffect(() => {
         if (!state || !selectedIds || selectedIds.length === 0) {
             navigate('/cart', { replace: true });
         }
     }, [state, selectedIds, navigate]);
 
-    // Tải danh sách địa chỉ giao hàng
     const fetchAddresses = useCallback(async () => {
         try {
             const data = await getAddressesAPI();
@@ -83,21 +78,19 @@ const CheckoutPage = () => {
         }
     }, [state, fetchAddresses]);
 
-    // Lưu phương thức và ghi chú tạm vào localStorage
     useEffect(() => {
         localStorage.setItem('temp_payment', paymentMethod);
         localStorage.setItem('temp_note', note);
     }, [paymentMethod, note]);
 
-    // Chọn địa chỉ nhận hàng
     const handleSelectAddress = (addr: any) => {
         setSelectedAddress(addr);
         localStorage.setItem('temp_address_id', addr.addressId.toString());
         setIsSelecting(false);
     };
 
-    // Xác nhận và thực hiện đặt hàng
     const handleConfirmOrder = async () => {
+        if (isLoading) return; 
         if (!selectedAddress) {
             toast.warning("Vui lòng chọn hoặc thêm địa chỉ nhận hàng");
             return;
@@ -135,7 +128,10 @@ const CheckoutPage = () => {
                     });
                 }
             } else {
-                toast.error(result.payload?.message || "Đặt hàng thất bại. Vui lòng thử lại!");
+                const errMsg = typeof result.payload === 'string'
+                    ? result.payload
+                    : (result.payload?.message || "Đặt hàng thất bại. Vui lòng thử lại!");
+                toast.error(errMsg);
             }
         } catch {
             toast.error("Đã có lỗi xảy ra trong quá trình đặt hàng");
@@ -154,7 +150,6 @@ const CheckoutPage = () => {
         <div className="min-h-screen bg-slate-50/70 text-slate-800 pb-28 md:pb-20">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
 
-                {/* 1. BREADCRUMBS NAVIGATION */}
                 <nav className="flex items-center gap-2 text-xs text-slate-500 font-medium mb-6">
                     <Link to="/" className="hover:text-slate-900 transition-colors">
                         Trang chủ
@@ -167,10 +162,8 @@ const CheckoutPage = () => {
                     <span className="text-slate-900 font-semibold">Thanh toán</span>
                 </nav>
 
-                {/* 2. CHECKOUT STEPPER (BƯỚC 2 ACTIVE) */}
                 <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-xs mb-8">
                     <div className="max-w-2xl mx-auto flex items-center justify-between">
-                        {/* Bước 1: Giỏ hàng (Đã xong) */}
                         <Link to="/cart" className="flex items-center gap-2 sm:gap-3 group">
                             <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-emerald-500 text-white font-bold text-xs sm:text-sm flex items-center justify-center shadow-sm group-hover:opacity-90 transition-opacity">
                                 <Check className="w-4 h-4 stroke-[3]" />
@@ -185,7 +178,6 @@ const CheckoutPage = () => {
 
                         <div className="flex-1 h-0.5 bg-emerald-500 mx-3 sm:mx-6" />
 
-                        {/* Bước 2: Thanh toán (Active) */}
                         <div className="flex items-center gap-2 sm:gap-3">
                             <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-slate-900 text-white font-bold text-xs sm:text-sm flex items-center justify-center shadow-sm ring-4 ring-slate-900/10">
                                 2
@@ -202,7 +194,6 @@ const CheckoutPage = () => {
 
                         <div className="flex-1 h-0.5 bg-slate-200 mx-3 sm:mx-6" />
 
-                        {/* Bước 3: Hoàn tất */}
                         <div className="flex items-center gap-2 sm:gap-3 opacity-40">
                             <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-slate-100 text-slate-600 font-bold text-xs sm:text-sm flex items-center justify-center border border-slate-300">
                                 3
@@ -215,7 +206,6 @@ const CheckoutPage = () => {
                     </div>
                 </div>
 
-                {/* 3. TIÊU ĐỀ & NÚT QUAY LẠI */}
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
                     <div>
                         <h1 className="text-2xl sm:text-3xl font-black uppercase tracking-tight text-slate-900 flex items-center gap-3">
@@ -238,13 +228,10 @@ const CheckoutPage = () => {
                     </Link>
                 </div>
 
-                {/* 4. GRID CHÍNH: FORM THANH TOÁN (8 COLS) & TỔNG KẾT ĐƠN HÀNG (4 COLS) */}
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
 
-                    {/* CỘT TRÁI: ĐỊA CHỈ, PHƯƠNG THỨC & GHI CHÚ (8 COLS) */}
                     <div className="lg:col-span-8 space-y-6">
 
-                        {/* SECTION 01: ĐỊA CHỈ NHẬN HÀNG */}
                         <div className="bg-white rounded-3xl p-6 sm:p-7 border border-slate-200/80 shadow-xs space-y-5">
                             <div className="flex items-center justify-between pb-4 border-b border-slate-100">
                                 <div className="flex items-center gap-2.5">
@@ -369,7 +356,6 @@ const CheckoutPage = () => {
                             )}
                         </div>
 
-                        {/* SECTION 02: PHƯƠNG THỨC THANH TOÁN */}
                         <div className="bg-white rounded-3xl p-6 sm:p-7 border border-slate-200/80 shadow-xs space-y-5">
                             <div className="flex items-center gap-2.5 pb-4 border-b border-slate-100">
                                 <div className="w-7 h-7 rounded-xl bg-red-50 text-red-600 flex items-center justify-center">
@@ -381,7 +367,6 @@ const CheckoutPage = () => {
                             </div>
 
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                {/* COD OPTION */}
                                 <div
                                     onClick={() => setPaymentMethod('COD')}
                                     className={`p-5 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between gap-4 ${
@@ -413,7 +398,6 @@ const CheckoutPage = () => {
                                     </div>
                                 </div>
 
-                                {/* VNPAY OPTION */}
                                 <div
                                     onClick={() => setPaymentMethod('VNPAY')}
                                     className={`p-5 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between gap-4 ${
@@ -451,7 +435,6 @@ const CheckoutPage = () => {
                             </div>
                         </div>
 
-                        {/* SECTION 03: GHI CHÚ ĐƠN HÀNG */}
                         <div className="bg-white rounded-3xl p-6 sm:p-7 border border-slate-200/80 shadow-xs space-y-4">
                             <div className="flex items-center gap-2.5 pb-3 border-b border-slate-100">
                                 <div className="w-7 h-7 rounded-xl bg-red-50 text-red-600 flex items-center justify-center">
@@ -472,11 +455,9 @@ const CheckoutPage = () => {
                         </div>
                     </div>
 
-                    {/* CỘT PHẢI: ORDER SUMMARY & NÚT ĐẶT HÀNG (4 COLS) */}
                     <div className="lg:col-span-4">
                         <div className="sticky top-24 space-y-4">
 
-                            {/* KHUNG TỔNG KẾT ĐƠN HÀNG */}
                             <div className="bg-white rounded-3xl p-6 sm:p-7 border border-slate-200/80 shadow-[0_10px_35px_-15px_rgba(0,0,0,0.06)] relative overflow-hidden">
                                 <h2 className="text-base font-black uppercase tracking-wider text-slate-900 pb-4 border-b border-slate-100 flex items-center justify-between">
                                     <span>Đơn hàng của bạn</span>
@@ -485,7 +466,6 @@ const CheckoutPage = () => {
                                     </span>
                                 </h2>
 
-                                {/* DANH SÁCH SẢN PHẨM MUA (PREVIEW MINI-LIST) */}
                                 {selectedItems.length > 0 && (
                                     <div className="my-5 divide-y divide-slate-100 max-h-60 overflow-y-auto pr-1">
                                         {selectedItems.map((item: any) => (
@@ -516,7 +496,6 @@ const CheckoutPage = () => {
                                     </div>
                                 )}
 
-                                {/* BẢNG TÍNH TIỀN */}
                                 <div className="space-y-3 pt-4 border-t border-slate-100 text-xs sm:text-sm">
                                     <div className="flex justify-between items-center text-slate-600">
                                         <span>Tạm tính</span>
@@ -534,7 +513,6 @@ const CheckoutPage = () => {
                                     </div>
                                 </div>
 
-                                {/* TỔNG TIỀN THANH TOÁN */}
                                 <div className="pt-5 border-t border-dashed border-slate-200 my-6">
                                     <div className="flex justify-between items-baseline mb-1">
                                         <div>
@@ -551,7 +529,6 @@ const CheckoutPage = () => {
                                     </div>
                                 </div>
 
-                                {/* NÚT MỞ MODAL XÁC NHẬN HOẶC ĐẶT HÀNG */}
                                 <button
                                     type="button"
                                     onClick={() => setIsConfirmModalOpen(true)}
@@ -587,7 +564,6 @@ const CheckoutPage = () => {
                                 </p>
                             </div>
 
-                            {/* CHÍNH SÁCH CAM KẾT & HOTLINE TỪ BACKEND */}
                             <div className="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-xs space-y-3.5">
                                 <div className="flex items-center gap-3 text-xs text-slate-700">
                                     <div className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center shrink-0 text-slate-800">
@@ -626,11 +602,9 @@ const CheckoutPage = () => {
                 </div>
             </div>
 
-            {/* MODAL XÁC NHẬN ĐƠN HÀNG SANG TRỌNG (CUSTOM ORDER CONFIRMATION DIALOG) */}
             <AnimatePresence>
                 {isConfirmModalOpen && (
                     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-                        {/* Backdrop */}
                         <motion.div
                             initial={{ opacity: 0 }}
                             animate={{ opacity: 1 }}
@@ -639,7 +613,6 @@ const CheckoutPage = () => {
                             className="fixed inset-0 bg-black/60 backdrop-blur-xs"
                         />
 
-                        {/* Modal Box */}
                         <motion.div
                             initial={{ opacity: 0, scale: 0.9, y: 20 }}
                             animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -696,7 +669,11 @@ const CheckoutPage = () => {
                                     type="button"
                                     onClick={handleConfirmOrder}
                                     disabled={isLoading}
-                                    className="py-3 px-4 rounded-xl bg-slate-900 hover:bg-red-600 text-white font-bold text-xs uppercase tracking-wider shadow-md hover:shadow-lg transition-all cursor-pointer flex items-center justify-center gap-2"
+                                    className={`py-3 px-4 rounded-xl text-white font-bold text-xs uppercase tracking-wider shadow-md transition-all flex items-center justify-center gap-2 ${
+                                        isLoading
+                                            ? 'bg-slate-400 cursor-not-allowed shadow-none'
+                                            : 'bg-slate-900 hover:bg-red-600 hover:shadow-lg cursor-pointer'
+                                    }`}
                                 >
                                     {isLoading ? (
                                         <>
@@ -713,7 +690,6 @@ const CheckoutPage = () => {
                 )}
             </AnimatePresence>
 
-            {/* MODAL THÊM ĐỊA CHỈ MỚI */}
             <AddressModal
                 isOpen={isModalOpen}
                 onClose={() => setIsModalOpen(false)}

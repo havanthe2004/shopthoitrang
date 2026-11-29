@@ -21,12 +21,12 @@ import { Link } from 'react-router-dom';
 import Pagination from '../components/Pagination';
 import { getImageUrl } from '../../utils/imageUrl';
 
-// ================= INTERFACES =================
 interface VariantItem {
     productVariantId: number;
     size: string;
     stock: number;
     price: number | string;
+    costPrice?: number | string;
     product: {
         productId: number;
         name: string;
@@ -39,7 +39,6 @@ interface VariantItem {
         images?: {
             productImageId?: number;
             url: string;
-            isThumbnail?: boolean;
         }[];
     };
 }
@@ -51,7 +50,6 @@ interface ColorGroup {
     images?: {
         productImageId?: number;
         url: string;
-        isThumbnail?: boolean;
     }[];
     variants: VariantItem[];
 }
@@ -74,16 +72,17 @@ interface RestockModalState {
     colorHex?: string;
     size: string;
     currentStock: number;
+    currentCostPrice: number;
+    sellingPrice: number;
     amount: number;
+    importPrice: string | number;
 }
 
 const StockManagement = () => {
-    // ================= STATES =================
     const [rawItems, setRawItems] = useState<VariantItem[]>([]);
     const [loading, setLoading] = useState(false);
     const [submitting, setSubmitting] = useState(false);
 
-    // Filter & Pagination parameters
     const [params, setParams] = useState({
         page: 1,
         limit: 20,
@@ -93,7 +92,6 @@ const StockManagement = () => {
     const [statusFilter, setStatusFilter] = useState<'all' | 'low' | 'out_of_stock'>('all');
     const [meta, setMeta] = useState({ totalItems: 0, totalPages: 1, currentPage: 1 });
 
-    // Restock Modal State
     const [restockModal, setRestockModal] = useState<RestockModalState>({
         isOpen: false,
         variant: null,
@@ -103,10 +101,12 @@ const StockManagement = () => {
         colorHex: '#000000',
         size: '',
         currentStock: 0,
-        amount: 10
+        currentCostPrice: 0,
+        sellingPrice: 0,
+        amount: 10,
+        importPrice: ''
     });
 
-    // ================= DATA FETCHING =================
     const fetchStock = async () => {
         setLoading(true);
         try {
@@ -129,16 +129,13 @@ const StockManagement = () => {
         }
     };
 
-    // Debounced fetch on filter/search change
     useEffect(() => {
         const timer = setTimeout(() => {
             fetchStock();
         }, 350);
         return () => clearTimeout(timer);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [params.page, params.limit, params.search, params.lowStock, statusFilter]);
 
-    // ================= FILTERED & GROUPED DATA =================
     const filteredItems = useMemo(() => {
         if (statusFilter === 'out_of_stock') {
             return rawItems.filter((item) => Number(item.stock) === 0);
@@ -149,7 +146,6 @@ const StockManagement = () => {
         return rawItems;
     }, [rawItems, statusFilter]);
 
-    // Group items hierarchically: Product -> Color -> Variant
     const groupedProducts = useMemo(() => {
         return filteredItems.reduce((acc: ProductGroup[], current: VariantItem) => {
             if (!current.product) return acc;
@@ -187,7 +183,6 @@ const StockManagement = () => {
         }, []);
     }, [filteredItems]);
 
-    // Summary KPI calculations
     const stats = useMemo(() => {
         let safe = 0;
         let low = 0;
@@ -219,7 +214,6 @@ const StockManagement = () => {
         };
     }, [rawItems]);
 
-    // Currency Formatter
     const formatCurrency = (val: number) => {
         return new Intl.NumberFormat('vi-VN', {
             style: 'currency',
@@ -227,11 +221,10 @@ const StockManagement = () => {
         }).format(val || 0);
     };
 
-    // ================= HANDLERS =================
     const handleOpenRestock = (variant: VariantItem, defaultAmount = 10) => {
-        const thumbUrl =
-            variant.color?.images?.find((img) => img.isThumbnail)?.url ||
-            variant.color?.images?.[0]?.url;
+        const thumbUrl = variant.color?.images?.[0]?.url;
+        const currentCost = Number(variant.costPrice) || 0;
+        const sellPrice = Number(variant.price) || 0;
 
         setRestockModal({
             isOpen: true,
@@ -242,7 +235,10 @@ const StockManagement = () => {
             colorHex: variant.color?.hexCode || '#64748b',
             size: variant.size,
             currentStock: Number(variant.stock) || 0,
-            amount: defaultAmount
+            currentCostPrice: currentCost,
+            sellingPrice: sellPrice,
+            amount: defaultAmount,
+            importPrice: currentCost > 0 ? currentCost : ''
         });
     };
 
@@ -255,9 +251,15 @@ const StockManagement = () => {
             return;
         }
 
+        const importCost = restockModal.importPrice !== '' ? Number(restockModal.importPrice) : undefined;
+        if (importCost !== undefined && (isNaN(importCost) || importCost < 0)) {
+            toast.error('Đơn giá nhập không hợp lệ!');
+            return;
+        }
+
         setSubmitting(true);
         try {
-            await stockService.update(restockModal.variant.productVariantId, addAmount);
+            await stockService.update(restockModal.variant.productVariantId, addAmount, importCost);
             toast.success(
                 `Đã nhập thêm +${addAmount} sp cho "${restockModal.productName}" (${restockModal.colorName} - Size ${restockModal.size})`
             );
@@ -276,7 +278,6 @@ const StockManagement = () => {
         setParams((prev) => ({ ...prev, page }));
     };
 
-    // Export CSV with UTF-8 BOM for Excel
     const handleExportCSV = () => {
         if (!rawItems || rawItems.length === 0) {
             toast.warn('Không có dữ liệu tồn kho để xuất');
@@ -310,16 +311,13 @@ const StockManagement = () => {
         toast.success('Đã xuất file báo cáo kiểm kê tồn kho thành công!');
     };
 
-    // Print stock audit sheet
     const handlePrint = () => {
         window.print();
     };
 
     return (
         <div className="space-y-6 pb-12 font-sans animate-in fade-in duration-200">
-            {/* ================= 1. EXECUTIVE WELCOME BANNER ================= */}
             <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-neutral-900 via-neutral-900 to-slate-800 text-white p-6 lg:p-8 shadow-xl border border-white/10">
-                {/* Decorative background glows */}
                 <div className="absolute -right-20 -top-20 w-72 h-72 bg-red-600/20 rounded-full blur-3xl pointer-events-none" />
                 <div className="absolute right-1/4 -bottom-24 w-80 h-80 bg-rose-500/10 rounded-full blur-3xl pointer-events-none" />
 
@@ -344,7 +342,6 @@ const StockManagement = () => {
                         </p>
                     </div>
 
-                    {/* Banner Action Buttons */}
                     <div className="flex flex-wrap items-center gap-3">
                         <button
                             type="button"
@@ -377,7 +374,6 @@ const StockManagement = () => {
                     </div>
                 </div>
 
-                {/* Micro Stat Chips */}
                 <div className="mt-6 pt-5 border-t border-white/10 flex flex-wrap items-center gap-4 text-xs">
                     <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/5 border border-white/10 backdrop-blur-xs">
                         <Package size={14} className="text-red-400" />
@@ -406,9 +402,7 @@ const StockManagement = () => {
                 </div>
             </div>
 
-            {/* ================= 2. KPI SUMMARY CARDS ================= */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                {/* Card 1: Total SKUs */}
                 <div className="bg-white/90 backdrop-blur-md p-5 rounded-3xl border border-gray-100 shadow-sm hover:shadow-md transition-all flex items-center justify-between">
                     <div className="space-y-1">
                         <p className="text-xs font-bold text-gray-500 uppercase tracking-wider">Tổng mặt hàng kiểm kê</p>
@@ -420,7 +414,6 @@ const StockManagement = () => {
                     </div>
                 </div>
 
-                {/* Card 2: Safe Stock */}
                 <div className="bg-white/90 backdrop-blur-md p-5 rounded-3xl border border-gray-100 shadow-sm hover:shadow-md transition-all flex items-center justify-between">
                     <div className="space-y-1">
                         <p className="text-xs font-bold text-emerald-700 uppercase tracking-wider">Tồn kho an toàn</p>
@@ -432,7 +425,6 @@ const StockManagement = () => {
                     </div>
                 </div>
 
-                {/* Card 3: Low Stock Warning */}
                 <div className="bg-white/90 backdrop-blur-md p-5 rounded-3xl border border-gray-100 shadow-sm hover:shadow-md transition-all flex items-center justify-between">
                     <div className="space-y-1">
                         <div className="flex items-center gap-1.5">
@@ -447,7 +439,6 @@ const StockManagement = () => {
                     </div>
                 </div>
 
-                {/* Card 4: Out of Stock */}
                 <div className="bg-white/90 backdrop-blur-md p-5 rounded-3xl border border-gray-100 shadow-sm hover:shadow-md transition-all flex items-center justify-between">
                     <div className="space-y-1">
                         <div className="flex items-center gap-1.5">
@@ -463,9 +454,7 @@ const StockManagement = () => {
                 </div>
             </div>
 
-            {/* ================= 3. TOOLBAR: SEARCH & STATUS FILTER ================= */}
             <div className="bg-white/90 backdrop-blur-md p-4 lg:p-5 rounded-3xl border border-gray-100 shadow-sm flex flex-col lg:flex-row gap-4 items-center justify-between">
-                {/* Search Bar */}
                 <div className="relative flex-grow max-w-md w-full">
                     <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
                     <input
@@ -486,9 +475,7 @@ const StockManagement = () => {
                     )}
                 </div>
 
-                {/* Filter Tab Chips & Limit selector */}
                 <div className="flex flex-wrap items-center gap-3 w-full lg:w-auto">
-                    {/* Status Tabs */}
                     <div className="flex items-center gap-1 bg-gray-100/80 p-1 rounded-2xl border border-gray-200/60">
                         <button
                             type="button"
@@ -538,7 +525,6 @@ const StockManagement = () => {
                         </button>
                     </div>
 
-                    {/* Page Size Selector */}
                     <div className="flex items-center gap-2 px-3 py-1.5 bg-gray-50 border border-gray-200 rounded-2xl">
                         <span className="text-[11px] font-bold text-gray-400">Hiển thị:</span>
                         <select
@@ -553,7 +539,6 @@ const StockManagement = () => {
                         </select>
                     </div>
 
-                    {/* Refresh Button */}
                     <button
                         type="button"
                         onClick={fetchStock}
@@ -565,32 +550,33 @@ const StockManagement = () => {
                 </div>
             </div>
 
-            {/* ================= 4. INVENTORY TABLE ================= */}
             <div className="bg-white/90 backdrop-blur-md rounded-3xl border border-gray-100 shadow-sm overflow-hidden">
                 <div className="overflow-x-auto">
                     <table className="w-full text-left text-xs">
                         <thead>
                             <tr className="bg-gray-50/80 border-b border-gray-100 text-gray-500 font-bold uppercase tracking-wider text-[11px]">
                                 <th className="py-4 pl-6 pr-4 w-72">Sản phẩm</th>
-                                <th className="py-4 px-4 text-left w-40">Màu sắc</th>
-                                <th className="py-4 px-4 text-center w-28">Kích cỡ</th>
-                                <th className="py-4 px-4 text-left w-52">Tồn kho hiện tại</th>
-                                <th className="py-4 px-4 text-right w-36">Đơn giá</th>
-                                <th className="py-4 pr-6 pl-4 text-right w-48">Thao tác nhập kho</th>
+                                <th className="py-4 px-4 text-left w-36">Màu sắc</th>
+                                <th className="py-4 px-4 text-center w-24">Kích cỡ</th>
+                                <th className="py-4 px-4 text-left w-48">Tồn kho hiện tại</th>
+                                <th className="py-4 px-4 text-right w-32">Giá bán</th>
+                                <th className="py-4 px-4 text-right w-36">Giá vốn (BQ)</th>
+                                <th className="py-4 px-4 text-right w-32">Lãi/sp</th>
+                                <th className="py-4 pr-6 pl-4 text-right w-44">Thao tác nhập kho</th>
                             </tr>
                         </thead>
 
                         <tbody className="divide-y divide-gray-100">
                             {loading ? (
                                 <tr>
-                                    <td colSpan={6} className="py-16 text-center text-gray-400">
+                                    <td colSpan={8} className="py-16 text-center text-gray-400">
                                         <RefreshCw className="animate-spin mx-auto mb-2 text-red-600" size={24} />
                                         <span className="font-semibold text-xs">Đang tải dữ liệu kho hàng...</span>
                                     </td>
                                 </tr>
                             ) : groupedProducts.length === 0 ? (
                                 <tr>
-                                    <td colSpan={6} className="py-16 text-center text-gray-400">
+                                    <td colSpan={8} className="py-16 text-center text-gray-400">
                                         <div className="w-14 h-14 rounded-2xl bg-gray-50 flex items-center justify-center mx-auto mb-3 text-gray-300">
                                             <Package size={28} />
                                         </div>
@@ -620,7 +606,7 @@ const StockManagement = () => {
                                         <Fragment key={product.productId}>
                                             {product.colors.map((colorGroup, colorIndex) => {
                                                 const thumbUrl =
-                                                    colorGroup.images?.find((img) => img.isThumbnail)?.url ||
+                                                    colorGroup.images?.find((img: any) => img.isThumbnail)?.url ||
                                                     colorGroup.images?.[0]?.url;
 
                                                 return (
@@ -630,7 +616,6 @@ const StockManagement = () => {
                                                             const isOutOfStock = stock === 0;
                                                             const isLowStock = stock > 0 && stock < 10;
 
-                                                            // Stock meter percentage (scale up to 30)
                                                             const progressPct = Math.min(100, Math.round((stock / 30) * 100));
 
                                                             return (
@@ -644,14 +629,12 @@ const StockManagement = () => {
                                                                             : 'hover:bg-red-50/20'
                                                                     }`}
                                                                 >
-                                                                    {/* CỘT 1: SẢN PHẨM (RowSpan trên toàn bộ variants của SP) */}
                                                                     {colorIndex === 0 && variantIndex === 0 && (
                                                                         <td
                                                                             rowSpan={product.totalVariants}
                                                                             className="pl-6 pr-4 py-5 align-top border-r border-gray-100 bg-white"
                                                                         >
                                                                             <div className="flex items-start gap-3 sticky top-4">
-                                                                                {/* Thumbnail */}
                                                                                 <div className="w-14 h-14 rounded-2xl border border-gray-200/80 bg-gray-50 p-0.5 overflow-hidden flex-shrink-0 shadow-2xs">
                                                                                     {thumbUrl ? (
                                                                                         <img
@@ -670,7 +653,6 @@ const StockManagement = () => {
                                                                                     )}
                                                                                 </div>
 
-                                                                                {/* Product Details */}
                                                                                 <div className="min-w-0 space-y-1.5">
                                                                                     <Link
                                                                                         to={`/admin/products/edit/${product.productId}`}
@@ -693,7 +675,6 @@ const StockManagement = () => {
                                                                         </td>
                                                                     )}
 
-                                                                    {/* CỘT 2: MÀU SẮC (RowSpan theo color group) */}
                                                                     {variantIndex === 0 && (
                                                                         <td
                                                                             rowSpan={colorGroup.variants.length}
@@ -715,14 +696,12 @@ const StockManagement = () => {
                                                                         </td>
                                                                     )}
 
-                                                                    {/* CỘT 3: KÍCH THƯỚC */}
                                                                     <td className="px-4 py-4 text-center border-r border-gray-100/60">
                                                                         <span className="inline-flex items-center justify-center min-w-[34px] px-2.5 py-1 rounded-xl text-xs font-black bg-gray-100/90 text-gray-800 border border-gray-200/80 uppercase tracking-wide">
                                                                             {v.size}
                                                                         </span>
                                                                     </td>
 
-                                                                    {/* CỘT 4: TỒN KHO HIỆN TẠI & TIẾN TRÌNH */}
                                                                     <td className="px-4 py-4 border-r border-gray-100/60">
                                                                         <div className="space-y-1.5">
                                                                             <div className="flex items-center gap-2">
@@ -738,7 +717,6 @@ const StockManagement = () => {
                                                                                     {stock}
                                                                                 </span>
 
-                                                                                {/* Status Badge */}
                                                                                 {isOutOfStock ? (
                                                                                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black bg-rose-50 text-rose-600 border border-rose-200">
                                                                                         <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse" />
@@ -757,7 +735,6 @@ const StockManagement = () => {
                                                                                 )}
                                                                             </div>
 
-                                                                            {/* Visual meter bar */}
                                                                             <div className="w-32 h-1.5 bg-gray-100 rounded-full overflow-hidden">
                                                                                 <div
                                                                                     className={`h-full rounded-full transition-all duration-300 ${
@@ -773,17 +750,34 @@ const StockManagement = () => {
                                                                         </div>
                                                                     </td>
 
-                                                                    {/* CỘT 5: ĐƠN GIÁ NIÊM YẾT */}
                                                                     <td className="px-4 py-4 text-right border-r border-gray-100/60">
                                                                         <span className="font-extrabold text-gray-900 text-xs">
                                                                             {formatCurrency(Number(v.price))}
                                                                         </span>
                                                                     </td>
 
-                                                                    {/* CỘT 6: THAO TÁC NHẬP HÀNG */}
+                                                                    <td className="px-4 py-4 text-right border-r border-gray-100/60">
+                                                                        <span className="font-bold text-slate-700 text-xs">
+                                                                            {Number(v.costPrice) > 0 ? (
+                                                                                formatCurrency(Number(v.costPrice))
+                                                                            ) : (
+                                                                                <span className="text-gray-400 italic font-normal">Chưa có</span>
+                                                                            )}
+                                                                        </span>
+                                                                    </td>
+
+                                                                    <td className="px-4 py-4 text-right border-r border-gray-100/60">
+                                                                        {Number(v.costPrice) > 0 ? (
+                                                                            <span className={`font-black text-xs ${Number(v.price) - Number(v.costPrice) >= 0 ? 'text-emerald-600' : 'text-red-500'}`}>
+                                                                                +{formatCurrency(Number(v.price) - Number(v.costPrice))}
+                                                                            </span>
+                                                                        ) : (
+                                                                            <span className="text-gray-400">-</span>
+                                                                        )}
+                                                                    </td>
+
                                                                     <td className="pr-6 pl-4 py-4 text-right">
                                                                         <div className="flex items-center justify-end gap-1.5">
-                                                                            {/* Quick shortcut +10 */}
                                                                             <button
                                                                                 type="button"
                                                                                 onClick={() => handleOpenRestock(v, 10)}
@@ -793,7 +787,6 @@ const StockManagement = () => {
                                                                                 +10
                                                                             </button>
 
-                                                                            {/* Quick shortcut +20 */}
                                                                             <button
                                                                                 type="button"
                                                                                 onClick={() => handleOpenRestock(v, 20)}
@@ -803,7 +796,6 @@ const StockManagement = () => {
                                                                                 +20
                                                                             </button>
 
-                                                                            {/* Primary Restock Button */}
                                                                             <button
                                                                                 type="button"
                                                                                 onClick={() => handleOpenRestock(v, 10)}
@@ -829,7 +821,6 @@ const StockManagement = () => {
                 </div>
             </div>
 
-            {/* ================= 5. PAGINATION ================= */}
             <Pagination
                 currentPage={params.page}
                 totalPages={meta.totalPages}
@@ -839,11 +830,9 @@ const StockManagement = () => {
                 itemName="phân loại kho"
             />
 
-            {/* ================= 6. RESTOCK DIALOG MODAL ================= */}
             {restockModal.isOpen && (
                 <div className="fixed inset-0 z-50 bg-neutral-900/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-200">
                     <div className="bg-white rounded-3xl shadow-2xl border border-gray-100 max-w-lg w-full overflow-hidden p-6 md:p-7 space-y-6 animate-in zoom-in-95 duration-200">
-                        {/* Modal Header */}
                         <div className="flex items-center justify-between pb-4 border-b border-gray-100">
                             <div className="flex items-center gap-3">
                                 <div className="w-10 h-10 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center border border-red-100">
@@ -864,7 +853,6 @@ const StockManagement = () => {
                             </button>
                         </div>
 
-                        {/* Product & Variant Card Preview */}
                         <div className="bg-gray-50/80 rounded-2xl p-4 border border-gray-200/60 flex items-center gap-3.5">
                             <div className="w-14 h-14 rounded-xl border border-gray-200 bg-white overflow-hidden flex-shrink-0 p-0.5">
                                 {restockModal.productImage ? (
@@ -889,7 +877,6 @@ const StockManagement = () => {
                                 </h4>
 
                                 <div className="flex flex-wrap items-center gap-2">
-                                    {/* Color */}
                                     <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-white border border-gray-200 text-[10px] font-bold text-gray-700">
                                         <span
                                             className="w-2.5 h-2.5 rounded-full border border-gray-300"
@@ -898,12 +885,10 @@ const StockManagement = () => {
                                         {restockModal.colorName}
                                     </span>
 
-                                    {/* Size */}
                                     <span className="inline-flex items-center px-2 py-0.5 rounded-lg bg-white border border-gray-200 text-[10px] font-black text-gray-700 uppercase">
                                         Size: {restockModal.size}
                                     </span>
 
-                                    {/* Current Stock */}
                                     <span className="inline-flex items-center px-2 py-0.5 rounded-lg bg-gray-200/70 text-[10px] font-extrabold text-gray-700">
                                         Đang có: {restockModal.currentStock} sp
                                     </span>
@@ -911,7 +896,6 @@ const StockManagement = () => {
                             </div>
                         </div>
 
-                        {/* Calculation Preview Matrix */}
                         <div className="grid grid-cols-3 gap-2.5 p-3.5 rounded-2xl bg-gradient-to-br from-neutral-900 to-slate-800 text-white">
                             <div className="text-center">
                                 <span className="text-[10px] text-neutral-400 font-bold block uppercase">Hiện tại</span>
@@ -935,7 +919,6 @@ const StockManagement = () => {
                             </div>
                         </div>
 
-                        {/* Fast Presets Chips */}
                         <div className="space-y-2">
                             <label className="text-xs font-bold text-gray-700 block">Chọn nhanh số lượng nhập:</label>
                             <div className="grid grid-cols-5 gap-2">
@@ -956,7 +939,6 @@ const StockManagement = () => {
                             </div>
                         </div>
 
-                        {/* Manual Quantity Input with Stepper */}
                         <div className="space-y-2">
                             <label className="text-xs font-bold text-gray-700 block">Hoặc tự điền số lượng:</label>
                             <div className="flex items-center gap-2">
@@ -1008,7 +990,62 @@ const StockManagement = () => {
                             </div>
                         </div>
 
-                        {/* Actions */}
+                        <div className="space-y-2 p-4 bg-slate-50 rounded-2xl border border-slate-200/70">
+                            <div className="flex items-center justify-between">
+                                <label className="text-xs font-bold text-gray-800">
+                                    Đơn giá nhập đợt này (VNĐ/sản phẩm):
+                                </label>
+                                <span className="text-[10px] text-gray-400 font-medium">
+                                    Giá vốn cũ: {restockModal.currentCostPrice > 0 ? formatCurrency(restockModal.currentCostPrice) : 'Chưa có'}
+                                </span>
+                            </div>
+                            <div className="relative">
+                                <input
+                                    type="number"
+                                    min={0}
+                                    step={1000}
+                                    value={restockModal.importPrice}
+                                    onChange={(e) =>
+                                        setRestockModal((prev) => ({
+                                            ...prev,
+                                            importPrice: e.target.value === '' ? '' : Math.max(0, parseInt(e.target.value) || 0)
+                                        }))
+                                    }
+                                    className="w-full px-4 py-2.5 bg-white border border-gray-300 focus:border-indigo-600 rounded-xl outline-none font-bold text-sm text-gray-900 shadow-xs"
+                                    placeholder="Nhập giá nhập đợt này (VD: 120000)"
+                                />
+                            </div>
+
+                            {(() => {
+                                const addQty = Number(restockModal.amount) || 0;
+                                const newStock = restockModal.currentStock + addQty;
+                                const curCost = Number(restockModal.currentCostPrice) || 0;
+                                const inCost = restockModal.importPrice !== '' ? Number(restockModal.importPrice) : curCost;
+                                const calcCost = newStock > 0 && inCost >= 0
+                                    ? Math.round((restockModal.currentStock * curCost + addQty * inCost) / newStock)
+                                    : curCost;
+                                const profit = Number(restockModal.sellingPrice) - calcCost;
+                                const margin = Number(restockModal.sellingPrice) > 0 ? Math.round((profit / Number(restockModal.sellingPrice)) * 100) : 0;
+
+                                return (
+                                    <div className="mt-3 pt-2.5 border-t border-slate-200 flex flex-wrap items-center justify-between text-xs">
+                                        <div>
+                                            <span className="text-slate-500 font-medium text-[11px] block">Giá vốn bình quân mới:</span>
+                                            <strong className="text-indigo-600 font-black text-sm">
+                                                {formatCurrency(calcCost)}
+                                            </strong>
+                                        </div>
+                                        <div className="text-right">
+                                            <span className="text-slate-500 font-medium text-[11px] block">Lãi dự kiến/sp:</span>
+                                            <strong className={`font-black text-sm ${profit >= 0 ? 'text-emerald-600' : 'text-red-500'}`}>
+                                                +{formatCurrency(profit)} ({margin}%)
+                                            </strong>
+                                        </div>
+                                    </div>
+                                );
+                            })()}
+                        </div>
+
                         <div className="flex items-center justify-end gap-3 pt-3 border-t border-gray-100">
                             <button
                                 type="button"

@@ -22,11 +22,9 @@ const Pagination: React.FC<PaginationProps> = ({
 }) => {
     if (totalPages <= 0) return null;
 
-    // Tính khoảng hiển thị nếu có totalItems
     const startItem = totalItems !== undefined ? Math.min((currentPage - 1) * pageSize + 1, totalItems) : null;
     const endItem = totalItems !== undefined ? Math.min(currentPage * pageSize, totalItems) : null;
 
-    // Sinh danh sách số trang thông minh
     const getPageNumbers = () => {
         const pages: (number | string)[] = [];
 
@@ -62,7 +60,6 @@ const Pagination: React.FC<PaginationProps> = ({
 
     return (
         <div className={`p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-gray-100 bg-white/60 backdrop-blur-xs select-none ${className}`}>
-            {/* Thông tin số lượng */}
             <div className="text-xs text-gray-500 font-medium flex items-center gap-1.5 order-2 sm:order-1">
                 {totalItems !== undefined && totalItems > 0 ? (
                     <span>
@@ -76,9 +73,7 @@ const Pagination: React.FC<PaginationProps> = ({
                 )}
             </div>
 
-            {/* Các nút chuyển trang */}
             <div className="flex items-center gap-1.5 order-1 sm:order-2">
-                {/* Nút Về trang đầu (nếu nhiều hơn 5 trang) */}
                 {totalPages > 5 && (
                     <button
                         type="button"
@@ -91,7 +86,6 @@ const Pagination: React.FC<PaginationProps> = ({
                     </button>
                 )}
 
-                {/* Nút Trang trước */}
                 <button
                     type="button"
                     onClick={() => onPageChange(currentPage - 1)}
@@ -103,7 +97,6 @@ const Pagination: React.FC<PaginationProps> = ({
                     <span className="hidden md:inline text-[11px]">Trước</span>
                 </button>
 
-                {/* Danh sách các số trang */}
                 <div className="flex items-center gap-1">
                     {pages.map((item, idx) => {
                         if (typeof item === 'string') {
@@ -135,7 +128,6 @@ const Pagination: React.FC<PaginationProps> = ({
                     })}
                 </div>
 
-                {/* Nút Trang sau */}
                 <button
                     type="button"
                     onClick={() => onPageChange(currentPage + 1)}
@@ -147,7 +139,6 @@ const Pagination: React.FC<PaginationProps> = ({
                     <ChevronRight size={16} />
                 </button>
 
-                {/* Nút Đến trang cuối (nếu nhiều hơn 5 trang) */}
                 {totalPages > 5 && (
                     <button
                         type="button"
