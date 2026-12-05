@@ -1,30 +1,13 @@
 import * as z from 'zod';
 
 export const addressSchema = z.object({
-    receiverName: z.string()
-        .trim()
-        .min(1, "Tên người nhận không được để trống"),
-
-    phone: z.string()
-        .trim()
-        .min(1, "Số điện thoại không được để trống")
-        .regex(/^(03|05|07|08|09)[0-9]{8}$/, "Số điện thoại không hợp lệ"),
-
-    province: z.string()
-        .trim()
-        .min(1, "Tỉnh/Thành phố không được để trống"),
-
-    district: z.string()
-        .trim()
-        .min(1, "Quận/Huyện không được để trống"),
-
-    ward: z.string()
-        .trim()
-        .min(1, "Phường/Xã không được để trống"),
-
-    detailAddress: z.string()
-        .trim()
-        .min(1, "Địa chỉ chi tiết không được để trống"),
-
-    isDefault: z.boolean().optional(),
+    receiverName: z.string().min(2, "Họ và tên người nhận phải có ít nhất 2 ký tự"),
+    phone: z.string().regex(/^(03|05|07|08|09)[0-9]{8}$/, "Số điện thoại không hợp lệ (10 số, bắt đầu bằng 03, 05, 07, 08, 09)"),
+    province: z.any().refine(val => val !== null && val !== undefined, "Vui lòng chọn Tỉnh / Thành phố"),
+    district: z.any().refine(val => val !== null && val !== undefined, "Vui lòng chọn Quận / Huyện"),
+    ward: z.any().refine(val => val !== null && val !== undefined, "Vui lòng chọn Phường / Xã"),
+    detailAddress: z.string().min(5, "Vui lòng nhập địa chỉ cụ thể (tối thiểu 5 ký tự)"),
+    isDefault: z.boolean().default(false)
 });
+
+export type AddressFormData = z.infer<typeof addressSchema>;

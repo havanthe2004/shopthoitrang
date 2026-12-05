@@ -2,24 +2,18 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import * as z from 'zod';
 import { forgotPasswordAPI } from '../services/authService';
-
-const forgotSchema = z.object({
-    email: z.string().min(1, "Vui lòng nhập email").email("Email không hợp lệ"),
-});
-
-type ForgotInput = z.infer<typeof forgotSchema>;
+import { forgotPasswordSchema, type ForgotPasswordInput } from '../schemas/ForgotPasswordSchema';
 
 const ForgotPasswordPage = () => {
     const navigate = useNavigate();
     const [serverError, setServerError] = React.useState('');
 
-    const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<ForgotInput>({
-        resolver: zodResolver(forgotSchema),
+    const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<ForgotPasswordInput>({
+        resolver: zodResolver(forgotPasswordSchema),
     });
 
-    const onSubmit = async (data: ForgotInput) => {
+    const onSubmit = async (data: ForgotPasswordInput) => {
         setServerError('');
         try {
 

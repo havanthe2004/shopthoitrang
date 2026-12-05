@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import * as z from 'zod';
 import {
     Lock,
     KeyRound,
@@ -15,22 +14,7 @@ import {
 } from 'lucide-react';
 import { changePasswordAPI } from '../../services/userService';
 import { toast } from 'react-toastify';
-
-const passwordSchema = z.object({
-    oldPassword: z.string().min(1, "Vui lòng nhập mật khẩu hiện tại"),
-    newPassword: z.string()
-        .min(8, "Mật khẩu mới phải có ít nhất 8 ký tự")
-        .regex(/[A-Z]/, "Phải chứa ít nhất 1 chữ cái in hoa")
-        .regex(/[a-z]/, "Phải chứa ít nhất 1 chữ cái in thường")
-        .regex(/[0-9]/, "Phải chứa ít nhất 1 chữ số")
-        .regex(/[^a-zA-Z0-9]/, "Phải chứa ít nhất 1 ký tự đặc biệt (@, #, $, ...)"),
-    confirmPassword: z.string().min(1, "Vui lòng xác nhận mật khẩu mới"),
-}).refine(data => data.newPassword === data.confirmPassword, {
-    message: "Xác nhận mật khẩu mới không khớp",
-    path: ["confirmPassword"]
-});
-
-type PasswordInput = z.infer<typeof passwordSchema>;
+import { changePasswordSchema, type ChangePasswordInput } from '../../schemas/changePasswordSchema';
 
 const ChangePassword = () => {
     const [showOld, setShowOld] = useState(false);
@@ -43,8 +27,8 @@ const ChangePassword = () => {
         reset,
         watch,
         formState: { errors, isSubmitting }
-    } = useForm<PasswordInput>({
-        resolver: zodResolver(passwordSchema),
+    } = useForm<ChangePasswordInput>({
+        resolver: zodResolver(changePasswordSchema),
         mode: "onChange"
     });
 
@@ -63,7 +47,7 @@ const ChangePassword = () => {
         }
     ];
 
-    const onSubmit = async (data: PasswordInput) => {
+    const onSubmit = async (data: ChangePasswordInput) => {
         try {
             await changePasswordAPI(data);
             toast.success("Đổi mật khẩu thành công! Hãy ghi nhớ mật khẩu mới của bạn.");
