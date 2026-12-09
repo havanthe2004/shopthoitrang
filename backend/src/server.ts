@@ -68,10 +68,6 @@ app.use("/api/admin/profile", adminProfileRoutes)
 app.use("/api/admin/system", systemConfig)
 app.use('/api/admin/posts',adminPostRoutes)
 app.use('/api/admin', adminBrandFitRoutes)
-app.use(
-    "/uploads",
-    express.static(path.join(__dirname, "../uploads"))
-);
 AppDataSource.initialize()
     .then(async () => {
         console.log("✅ Kết nối databse thành công!");

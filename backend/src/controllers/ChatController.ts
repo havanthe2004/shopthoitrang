@@ -64,7 +64,7 @@ export class ChatController {
 
     static async getOrCreateUserConversation(req: Request, res: Response) {
         try {
-            const userId = (req as any).user.id;
+            const userId = (req as any).user.userId;
             const conversationRepo = AppDataSource.getRepository(Conversation);
 
             let conversation = await conversationRepo.findOne({

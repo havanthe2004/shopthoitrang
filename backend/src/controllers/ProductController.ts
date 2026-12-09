@@ -6,6 +6,19 @@ import { MoreThan } from 'typeorm';
 
 export class ProductController {
 
+    /** Lọc bỏ màu sắc và biến thể đang bị ẩn để chỉ trả về dữ liệu đang hoạt động. */
+    private static filterActiveProductRelations(product: Product): Product {
+        if (product.colors) {
+            product.colors = product.colors.filter((c: any) => c.isActive !== false);
+        }
+        if (product.variants) {
+            product.variants = product.variants.filter((v: any) =>
+                v.isActive !== false && (!v.color || v.color.isActive !== false)
+            );
+        }
+        return product;
+    }
+
     static async getAll(req: Request, res: Response) {
         try {
             const {
@@ -107,18 +120,7 @@ export class ProductController {
             query.skip(skip).take(limit);
 
             const [rawProducts, total] = await query.getManyAndCount();
-
-            const products = rawProducts.map((p: any) => {
-                if (p.colors) {
-                    p.colors = p.colors.filter((c: any) => c.isActive !== false);
-                }
-                if (p.variants) {
-                    p.variants = p.variants.filter((v: any) => 
-                        v.isActive !== false && (!v.color || v.color.isActive !== false)
-                    );
-                }
-                return p;
-            });
+            const products = rawProducts.map((p) => ProductController.filterActiveProductRelations(p));
 
             return res.json({
                 data: products,
@@ -166,16 +168,7 @@ export class ProductController {
                 return res.status(404).json({ message: "Sản phẩm không tồn tại hoặc đã ngừng bán" });
             }
 
-            if (product.colors) {
-                product.colors = product.colors.filter((c: any) => c.isActive !== false);
-            }
-            if (product.variants) {
-                product.variants = product.variants.filter((v: any) => 
-                    v.isActive !== false && (!v.color || v.color.isActive !== false)
-                );
-            }
-
-            return res.json(product);
+            return res.json(ProductController.filterActiveProductRelations(product));
 
         } catch (err) {
             console.error(err);
@@ -217,11 +210,7 @@ export class ProductController {
             query.distinct(true);
 
             const rawProducts = await query.getMany();
-            const products = rawProducts.map((p: any) => {
-                if (p.colors) p.colors = p.colors.filter((c: any) => c.isActive !== false);
-                if (p.variants) p.variants = p.variants.filter((v: any) => v.isActive !== false && (!v.color || v.color.isActive !== false));
-                return p;
-            });
+            const products = rawProducts.map((p) => ProductController.filterActiveProductRelations(p));
 
             return res.status(200).json({
                 success: true,
@@ -245,11 +234,7 @@ export class ProductController {
                 order: { sold: "DESC" },
                 take: 10
             });
-            const products = rawProducts.map((p: any) => {
-                if (p.colors) p.colors = p.colors.filter((c: any) => c.isActive !== false);
-                if (p.variants) p.variants = p.variants.filter((v: any) => v.isActive !== false && (!v.color || v.color.isActive !== false));
-                return p;
-            });
+            const products = rawProducts.map((p) => ProductController.filterActiveProductRelations(p));
             return res.json(products);
         } catch (error) {
             return res.status(500).json({ message: "Lỗi Server" });

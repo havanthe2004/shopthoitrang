@@ -20,6 +20,7 @@ import OrderSuccessPage from './pages/OrderSuccessPage.tsx';
 import OrderHistory from './pages/OrderHistory.tsx';
 import PostDetail from './pages/PostDetail.tsx'
 import PostPage from './pages/PostPage.tsx'
+import ContactPage from './pages/ContactPage.tsx';
 import AdminLayout from './admin/layouts/AdminLayout';
 import AdminLoginPage from './admin/pages/AdminLoginPage'; 
 import AdminProtectedRoute from './admin/components/AdminProtectedRoute';
@@ -94,6 +95,7 @@ function App() {
           <Route path="/my-order" element={<OrderHistory />} />
           <Route path="/post" element={<PostPage />} />
           <Route path="/post/:id" element={<PostDetail />} />
+          <Route path="/contact" element={<ContactPage />} />
         </Route>
 
         <Route path="/admin/login" element={<AdminLoginPage />} />

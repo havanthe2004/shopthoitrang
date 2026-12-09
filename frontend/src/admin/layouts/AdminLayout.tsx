@@ -6,7 +6,7 @@ import { toast } from 'react-toastify';
 import Sidebar from '../components/Sidebar';
 import Header from '../components/Header';
 import { adminOrderService } from '../services/adminOrderService';
-import { playNotificationSound } from '../utils/soundUtils';
+import { playNotificationSound } from '../../utils/soundUtils';
 import {
     setPendingOrdersCount,
     incrementPendingOrders,

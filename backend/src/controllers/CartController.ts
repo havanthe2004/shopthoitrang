@@ -9,7 +9,7 @@ export class CartController {
         try {
             const { productVariantId, quantity } = req.body;
             if (quantity <= 0) return res.status(400).json({ message: "Số lượng phải lớn hơn 0" });
-            const userId = (req as any).user.id;
+            const userId = (req as any).user.userId;
 
             const cartRepo = AppDataSource.getRepository(Cart);
             const cartItemRepo = AppDataSource.getRepository(CartItem);
@@ -76,7 +76,7 @@ export class CartController {
 
     static async getCart(req: Request, res: Response) {
         try {
-            const userId = (req as any).user.id;
+            const userId = (req as any).user.userId;
 
             const page = Number(req.query.page) || 1;
             const limit = Number(req.query.limit) || 10;
@@ -141,8 +141,7 @@ export class CartController {
         try {
             const variantId = parseInt(req.params.variantId as string, 10);
             const { quantity } = req.body;
-            const userId = (req as any).user?.id || (req as any).user?.userId;
-            console.log((req as any).user);
+            const userId = (req as any).user?.userId;
             if (isNaN(variantId) || variantId <= 0) {
                 return res.status(400).json({ message: "Mã biến thể sản phẩm không hợp lệ" });
             }
@@ -193,7 +192,7 @@ export class CartController {
     static async removeFromCart(req: Request, res: Response) {
         try {
             const variantId = parseInt(req.params.variantId as string);
-            const userId = (req as any).user.id;
+            const userId = (req as any).user.userId;
 
             const cartItemRepo = AppDataSource.getRepository(CartItem);
 

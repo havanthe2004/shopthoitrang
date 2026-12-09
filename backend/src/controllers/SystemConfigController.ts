@@ -17,7 +17,7 @@ export class SystemConfigController {
     static async getWebsiteConfig(req: Request, res: Response) {
         try {
             const configRepo = AppDataSource.getRepository(WebsiteConfig);
-            const config = await configRepo.findOne({ where: {} }); 
+            const config = await configRepo.findOne({ where: {} });
             return res.json(config || {});
         } catch (error) {
             return res.status(500).json({ message: "Lỗi lấy cấu hình" });
@@ -127,20 +127,20 @@ export class SystemConfigController {
     static async getLogAdmin(req: Request, res: Response) {
         try {
             const adminLogRepo = AppDataSource.getRepository(AdminLog);
-            
+
             const page = parseInt(req.query.page as string) || 1;
             const limit = parseInt(req.query.limit as string) || 10;
-            const searchName = req.query.name as string; 
+            const searchName = req.query.name as string;
 
 
             const queryBuilder = adminLogRepo.createQueryBuilder("log")
-                .leftJoinAndSelect("log.admin", "admin") 
+                .leftJoinAndSelect("log.admin", "admin")
                 .select([
-                    "log.adminLogId", 
-                    "log.action", 
-                    "log.createdAt", 
-                    "admin.adminId", 
-                    "admin.username", 
+                    "log.adminLogId",
+                    "log.action",
+                    "log.createdAt",
+                    "admin.adminId",
+                    "admin.username",
                     "admin.role"
                 ]);
 
@@ -169,7 +169,7 @@ export class SystemConfigController {
             });
         } catch (error) {
             console.error("Lỗi getLogAdmin:", error);
-            return res.status(500).json({ 
+            return res.status(500).json({
                 message: "Lỗi hệ thống khi lấy lịch sử",
                 error: error instanceof Error ? error.message : "Unknown error"
             });

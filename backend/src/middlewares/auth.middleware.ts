@@ -20,13 +20,12 @@ export const verifyToken = async (req: Request, res: Response, next: NextFunctio
         }
 
         const decoded = jwt.verify(token, secret) as any;
-        console.log("đây là decoded ");
-        console.log(decoded);
         const userRepo = AppDataSource.getRepository(User);
         const user = await userRepo.findOne({
-            where: { userId: decoded.id },
+            where: { userId: decoded.userId },
             select: ["userId", "isActive"]
         });
+
 
         if (!user) {
             return res.status(401).json({ message: "Người dùng không tồn tại!" });
@@ -40,10 +39,7 @@ export const verifyToken = async (req: Request, res: Response, next: NextFunctio
         }
 
 
-        (req as any).user = {
-            ...decoded,
-            userId: decoded.id
-        };
+        (req as any).user = decoded;
 
         next();
     } catch (err) {
