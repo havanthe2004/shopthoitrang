@@ -1,5 +1,5 @@
 export interface UserInfo {
-    id: number;
+    userId: number;
     email: string;
     name: string;
     phone?: string;

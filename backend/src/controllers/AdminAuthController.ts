@@ -4,7 +4,7 @@ import jwt from 'jsonwebtoken';
 import { AppDataSource } from '../config/data-source';
 import { Admin } from '../models/Admin';
 import { AdminRefreshToken } from '../models/AdminRefreshToken';
-import ms, { StringValue } from "ms"
+import ms, { StringValue } from "ms";
 
 export class AdminAuthController {
 
@@ -31,24 +31,30 @@ export class AdminAuthController {
             if (!isMatch) {
                 return res.status(401).json({ message: 'Tài khoản hoặc mật khẩu không đúng!' });
             }
+            const accessExpire = process.env.JWT_ACCESS_EXPIRE as StringValue;
+
+            if (!accessExpire) {
+                throw new Error("JWT_ACCESS_EXPIRE chưa được cấu hình trong env")
+            }
+
+            const AdminRefreshExpire = process.env.JWT_REFRESH_EXPIRE as StringValue;
+
+            if (!AdminRefreshExpire) {
+                throw new Error("JWT_REFRESH_EXPIRE chưa được cấu hình trong env ")
+            }
+
             const accessToken = jwt.sign(
                 { adminId: admin.adminId, role: admin.role },
                 process.env.JWT_ADMIN_ACCESS_SECRET as string,
-                { expiresIn: process.env.JWT_ACCESS_EXPIRE as any }
+                { expiresIn: accessExpire }
             );
 
 
             const refreshToken = jwt.sign(
                 { adminId: admin.adminId },
                 process.env.JWT_ADMIN_REFRESH_SECRET as string,
-                { expiresIn: process.env.JWT_REFRESH_EXPIRE as any }
+                { expiresIn: AdminRefreshExpire }
             );
-
-            const AdminRefreshExpire = process.env.JWT_REFRESH_EXPIRE as StringValue
-
-            if (!AdminRefreshExpire) {
-                throw new Error("JWT_REFRESH_EXPIRE chưa được cấu hình")
-            }
 
             const refreshEntity = refreshRepo.create({
                 token: refreshToken,
@@ -61,7 +67,7 @@ export class AdminAuthController {
             await refreshRepo.save(refreshEntity);
 
             return res.json({
-                message: 'Login successfully',
+                message: 'Đăng nhập thành công',
                 accessToken,
                 refreshToken,
                 adminInfo: {
@@ -72,7 +78,7 @@ export class AdminAuthController {
             });
         } catch (err) {
             console.error(err);
-            return res.status(500).json({ message: 'Login failed' });
+            return res.status(500).json({ message: 'Đăng nhập thất bại' });
         }
     }
 
@@ -80,7 +86,7 @@ export class AdminAuthController {
     static async refreshAdminToken(req: Request, res: Response) {
         try {
             const { refreshToken } = req.body;
-            if (!refreshToken) return res.status(401).json({ message: "Refresh Token missing" });
+            if (!refreshToken) return res.status(401).json({ message: "Thiếu Refresh Token" });
 
             const refreshRepo = AppDataSource.getRepository(AdminRefreshToken);
 
@@ -91,22 +97,27 @@ export class AdminAuthController {
             });
 
             if (!savedToken || savedToken.expiredAt < new Date()) {
-                return res.status(403).json({ message: "Refresh Token invalid or expired" });
+                return res.status(403).json({ message: "Refresh Token không hợp lệ hoặc đã hết hạn" });
             }
 
 
             const decoded = jwt.verify(refreshToken, process.env.JWT_ADMIN_REFRESH_SECRET as string) as any;
 
 
+            const AccessExpire = process.env.JWT_ACCESS_EXPIRE as StringValue;
+
+            if (!AccessExpire) {
+                throw new Error("JWT_ACCESS_EXPIRE chưa được cấu hình trong env ")
+            }
             const newAccessToken = jwt.sign(
                 { adminId: decoded.adminId, role: savedToken.admin.role },
                 process.env.JWT_ADMIN_ACCESS_SECRET as string,
-                { expiresIn: '15m' }
+                { expiresIn: AccessExpire }
             );
 
             return res.json({ accessToken: newAccessToken });
         } catch (err) {
-            return res.status(403).json({ message: "Invalid Refresh Token" });
+            return res.status(403).json({ message: "Refresh Token không hợp lệ" });
         }
     }
 
@@ -115,17 +126,17 @@ export class AdminAuthController {
         try {
             const { refreshToken } = req.body;
             if (!refreshToken) {
-                return res.status(400).json({ message: 'Refresh token missing' });
+                return res.status(400).json({ message: 'Thiếu Refresh Token' });
             }
 
             const refreshRepo = AppDataSource.getRepository(AdminRefreshToken);
 
             await refreshRepo.delete({ token: refreshToken });
 
-            return res.json({ message: 'Logout successfully' });
+            return res.json({ message: 'Đăng xuất thành công' });
         } catch (err) {
             console.error(err);
-            return res.status(500).json({ message: 'Logout failed' });
+            return res.status(500).json({ message: 'Đăng xuất thất bại' });
         }
     }
 }

@@ -37,10 +37,10 @@ adminApi.interceptors.response.use(
         const refreshToken = localStorage.getItem('adminRefreshToken');
 
         if (!refreshToken) {
-          throw new Error("No refresh token found");
+          throw new Error("Không tìm thấy Refresh Token");
         }
 
-        const res = await axios.post(`${API_URL}/api/admin/auth/refresh-token`, {
+        const res = await axios.post(`${API_URL}/admin/auth/refresh-token`, {
           refreshToken: refreshToken
         });
 

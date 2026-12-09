@@ -48,7 +48,7 @@ export class OrderController {
 
     static createOrder = async (req: Request, res: Response) => {
         try {
-            const userId = (req as any).user?.userId || (req as any).user?.id;
+            const userId = (req as any).user?.userId;
 
             const {
                 selectedIds,
@@ -263,15 +263,6 @@ export class OrderController {
                     vnp_ExpireDate: dateFormat(tomorrow),
                 });
 
-                console.log("\n===== [VNPAY DEBUG] =====\n");
-                console.log("[1] TmnCode   :", vnpayConfig.vnp_TmnCode);
-                console.log("[2] ReturnUrl :", vnpayConfig.vnp_ReturnUrl);
-                console.log("[3] clientIp  :", clientIp);
-                console.log("[4] txnRef    :", txnRef);
-                console.log("[5] Amount    :", totalPrice);
-                console.log("[6] paymentUrl:", paymentUrl);
-                console.log("========================\n");
-
                 return res.json({
                     url: paymentUrl
                 });
@@ -466,14 +457,6 @@ export class OrderController {
 
             const verify = vnpay.verifyReturnUrl(req.query);
 
-            console.log("\n===== [VNPAY RETURN VERIFY] =====\n");
-            console.log("[1] isVerified :", verify.isVerified);
-            console.log("[2] isSuccess  :", verify.isSuccess);
-            console.log("[3] message    :", verify.message);
-            console.log("[4] txnRef     :", verify.vnp_TxnRef);
-            console.log("[5] respCode   :", verify.vnp_ResponseCode);
-            console.log("=================================\n");
-
             if (!verify.isVerified) {
                 console.error("VNPAY Return: Chữ ký bảo mật không khớp!", verify);
                 return res.redirect(`${clientUrl}/order-success?status=failed&message=${encodeURIComponent("Chữ ký bảo mật không hợp lệ!")}`);
@@ -515,7 +498,7 @@ export class OrderController {
 
     static async getMyOrders(req: any, res: Response) {
         try {
-            const userId = req.user?.userId || req.user?.id;
+            const userId = req.user?.userId;
             const { status, page = 1, limit = 10 } = req.query;
             const orderRepo = AppDataSource.getRepository(Order);
 
@@ -559,7 +542,7 @@ export class OrderController {
         await queryRunner.startTransaction();
 
         try {
-            const userId = req.user?.userId || req.user?.id;
+            const userId = req.user?.userId;
             const { orderId } = req.params;
 
             const order = await queryRunner.manager.findOne(Order, {
@@ -615,7 +598,7 @@ export class OrderController {
 
     static async returnOrder(req: any, res: Response) {
         try {
-            const userId = req.user?.userId || req.user?.id;
+            const userId = req.user?.userId;
             const { orderId } = req.params;
             const orderRepo = AppDataSource.getRepository(Order);
 

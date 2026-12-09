@@ -7,14 +7,18 @@ import { RefreshToken } from '../models/RefreshToken';
 import ms, { StringValue } from "ms";
 import { Otp } from '../models/Otp';
 import { sendOtpEmail } from '../utils/mailer';
+import { Message } from '../models/Message';
 
 
 export class AuthController {
 
-
     static async register(req: Request, res: Response) {
         try {
             const { email, password, phone, name } = req.body;
+
+            if (email == "" || phone == "" || password == "" || name == "") {
+                return res.status(400).json({ message: "Dữ liệu trong trường trống" })
+            }
 
             if (!email || !phone || !password || !name) {
                 return res.status(400).json({ message: 'Thiếu trường' });
@@ -39,9 +43,9 @@ export class AuthController {
             await userRepo.save(user);
 
             return res.status(201).json({
-                message: 'Register successfully',
+                message: 'Đăng ký thành công',
                 user: {
-                    id: user.userId,
+                    userId: user.userId,
                     email: user.email,
                     name: user.name,
                     phone: user.phone
@@ -52,6 +56,7 @@ export class AuthController {
             return res.status(500).json({ message: 'Không thể đăng ký tài khoản vào lúc này. Vui lòng thử lại sau' });
         }
     }
+
 
 
     static async login(req: Request, res: Response) {
@@ -65,8 +70,6 @@ export class AuthController {
             if (!email || !password) {
                 return res.status(400).json({ message: 'Thiếu trường' });
             }
-
-
 
             const userRepo = AppDataSource.getRepository(User);
             const refreshRepo = AppDataSource.getRepository(RefreshToken);
@@ -89,14 +92,14 @@ export class AuthController {
 
 
             const accessToken = jwt.sign(
-                { id: user.userId, email: user.email },
+                { userId: user.userId, email: user.email },
                 process.env.JWT_ACCESS_SECRET as string,
                 { expiresIn: process.env.JWT_ACCESS_EXPIRE as any }
             );
 
 
             const refreshToken = jwt.sign(
-                { id: user.userId },
+                { userId: user.userId },
                 process.env.JWT_REFRESH_SECRET as string,
                 { expiresIn: process.env.JWT_REFRESH_EXPIRE as any }
             );
@@ -115,11 +118,11 @@ export class AuthController {
             await refreshRepo.save(refreshEntity);
 
             return res.json({
-                message: 'Login successfully',
+                message: 'Đăng nhập thành công',
                 accessToken,
                 refreshToken,
                 user: {
-                    id: user.userId,
+                    userId: user.userId,
                     email: user.email,
                     name: user.name,
                     avatar: user.avatar,
@@ -140,7 +143,6 @@ export class AuthController {
                     message: "Thiếu Refresh Token"
                 });
             }
-            if (!refreshToken) return res.status(401).json({ message: "Thiếu Refresh Token" });
 
             const refreshRepo = AppDataSource.getRepository(RefreshToken);
 
@@ -158,7 +160,7 @@ export class AuthController {
 
 
             const newAccessToken = jwt.sign(
-                { id: decoded.id, email: savedToken.user.email },
+                { userId: decoded.userId, email: savedToken.user.email },
                 process.env.JWT_ACCESS_SECRET as string,
                 { expiresIn: process.env.JWT_ACCESS_EXPIRE as any }
             );
@@ -166,7 +168,7 @@ export class AuthController {
 
             return res.json({ accessToken: newAccessToken });
         } catch (err) {
-            return res.status(403).json({ message: "Invalid Refresh Token" });
+            return res.status(403).json({ message: "Refresh Token không hợp lệ" });
         }
     }
 
@@ -175,7 +177,7 @@ export class AuthController {
         try {
             const { refreshToken } = req.body;
             if (!refreshToken) {
-                return res.status(400).json({ message: 'Refresh token missing' });
+                return res.status(400).json({ message: 'Thiếu Refresh Token' });
             }
 
             const refreshRepo = AppDataSource.getRepository(RefreshToken);
@@ -184,15 +186,15 @@ export class AuthController {
             });
 
             if (!tokenInDb) {
-                return res.status(401).json({ message: 'Invalid refresh token' });
+                return res.status(401).json({ message: 'Refresh Token không hợp lệ' });
             }
 
             await refreshRepo.delete({ token: refreshToken });
 
-            return res.json({ message: 'Logout successfully' });
+            return res.json({ message: 'Đăng xuất thành công' });
         } catch (err) {
             console.error(err);
-            return res.status(500).json({ message: 'Logout failed' });
+            return res.status(500).json({ message: 'Đăng xuất thất bại' });
         }
     }
 
@@ -207,13 +209,13 @@ export class AuthController {
 
             const otpCode = Math.floor(100000 + Math.random() * 900000).toString();
 
-            await otpRepo.save(
-                otpRepo.create({
-                    email,
-                    code: otpCode,
-                    expiredAt: new Date(Date.now() + 5 * 60 * 1000)
-                })
-            );
+            const otp = otpRepo.create({
+                email,
+                code: otpCode,
+                expiredAt: new Date(Date.now() + 5 * 60 * 1000)
+            })
+
+            await otpRepo.save(otp);
 
             try {
                 await sendOtpEmail(email, otpCode);

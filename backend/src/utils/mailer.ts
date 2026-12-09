@@ -1,19 +1,19 @@
 import nodemailer from 'nodemailer';
 
 export const sendOtpEmail = async (email: string, otp: string) => {
-    const transporter = nodemailer.createTransport({
-        service: 'gmail',
-        auth: {
-            user: process.env.EMAIL_USER, 
-            pass: process.env.EMAIL_PASS, 
-        },
-    });
+  const transporter = nodemailer.createTransport({
+    service: 'gmail',
+    auth: {
+      user: process.env.EMAIL_USER,
+      pass: process.env.EMAIL_PASS,
+    },
+  });
 
-    const mailOptions = {
-        from: '"Fashion Store" <no-reply@fashionstore.com>',
-        to: email,
-        subject: '🔐 Mã xác thực OTP – Đặt lại mật khẩu',
-        html: `
+  const mailOptions = {
+    from: '"Fashion Store" <no-reply>',
+    to: email,
+    subject: '🔐 Mã xác thực OTP - Đặt lại mật khẩu',
+    html: `
     <div style="font-family: Arial, Helvetica, sans-serif; background-color:#f9fafb; padding:20px;">
       <div style="max-width:520px; margin:auto; background:#ffffff; border-radius:8px; padding:24px; box-shadow:0 2px 8px rgba(0,0,0,0.05)">
         
@@ -22,7 +22,7 @@ export const sendOtpEmail = async (email: string, otp: string) => {
         </h2>
 
         <p style="color:#374151; font-size:14px;">
-          Xin chào,
+          Xin chào, ${email}
         </p>
 
         <p style="color:#374151; font-size:14px;">
@@ -67,7 +67,7 @@ export const sendOtpEmail = async (email: string, otp: string) => {
       </div>
     </div>
   `,
-    };
+  };
 
-    await transporter.sendMail(mailOptions);
+  await transporter.sendMail(mailOptions);
 };

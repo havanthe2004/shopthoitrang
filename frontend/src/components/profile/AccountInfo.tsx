@@ -1,7 +1,6 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import * as z from 'zod';
 import {
     User,
     Phone,
@@ -21,15 +20,7 @@ import { useDispatch } from 'react-redux';
 import { loginSuccess } from '../../redux/slices/authSlice';
 import { toast } from 'react-toastify';
 import { getImageUrl } from '../../utils/imageUrl';
-
-const profileSchema = z.object({
-    name: z.string().min(2, "Họ và tên phải có ít nhất 2 ký tự"),
-    phone: z.string()
-        .min(1, "Số điện thoại không được để trống")
-        .regex(/^(03|05|07|08|09)[0-9]{8}$/, "Số điện thoại không đúng định dạng Việt Nam (10 số, bắt đầu bằng 03, 05, 07, 08, 09)"),
-});
-
-type ProfileInput = z.infer<typeof profileSchema>;
+import { profileSchema, type ProfileInput } from '../../schemas/ProfileSchema';
 
 interface AccountInfoProps {
     onUserUpdated?: (user: any) => void;

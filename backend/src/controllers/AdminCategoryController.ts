@@ -151,7 +151,6 @@ export class AdminCategoryController {
             const categoryRepo = AppDataSource.getRepository(Category);
             const category = await categoryRepo.findOne({ where: { categoryId }, relations: ["parent"] });
             if (!category) return res.status(404).json({ message: "Không tìm thấy danh mục" });
-            console.log(category);
             if (parentId !== undefined) {
                 const currentParentId = category.parent ? category.parent.categoryId : null;
                 const newParentId = (parentId === null || parentId === "") ? null : Number(parentId);

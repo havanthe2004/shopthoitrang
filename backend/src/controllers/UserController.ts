@@ -9,7 +9,7 @@ import { Address } from '../models/Address';
 export class UserController {
     static async getProfile(req: Request, res: Response) {
         try {
-            const userId = (req as any).user.id;
+            const userId = (req as any).user.userId;
             const userRepo = AppDataSource.getRepository(User);
 
             const user = await userRepo.findOne({
@@ -28,7 +28,7 @@ export class UserController {
 
     static async updateProfile(req: Request, res: Response) {
         try {
-            const userId = (req as any).user.id;
+            const userId = (req as any).user.userId;
             const { name, phone } = req.body;
             const userRepo = AppDataSource.getRepository(User);
 
@@ -57,7 +57,7 @@ export class UserController {
 
     static async changePassword(req: Request, res: Response) {
         try {
-            const userId = (req as any).user.id;
+            const userId = (req as any).user.userId;
             const { oldPassword, newPassword, confirmPassword } = req.body;
 
             if (newPassword !== confirmPassword) {
@@ -85,7 +85,7 @@ export class UserController {
 
     static async getAddresses(req: Request, res: Response) {
         try {
-            const userId = (req as any).user.id;
+            const userId = (req as any).user.userId;
             const addressRepo = AppDataSource.getRepository(Address);
             const addresses = await addressRepo.find({
                 where: { user: { userId: userId } },
@@ -99,7 +99,7 @@ export class UserController {
 
     static async addAddress(req: Request, res: Response) {
         try {
-            const userId = (req as any).user.id;
+            const userId = (req as any).user.userId;
             const addressData = req.body;
             const addressRepo = AppDataSource.getRepository(Address);
 
@@ -123,7 +123,7 @@ export class UserController {
     static async updateAddress(req: Request, res: Response) {
         try {
             const { id } = req.params;
-            const userId = (req as any).user.id;
+            const userId = (req as any).user.userId;
             const updateData = req.body;
             const addressRepo = AppDataSource.getRepository(Address);
 
@@ -146,7 +146,7 @@ export class UserController {
     static async deleteAddress(req: Request, res: Response) {
         try {
             const { id } = req.params;
-            const userId = (req as any).user.id;
+            const userId = (req as any).user.userId;
             const addressRepo = AppDataSource.getRepository(Address);
 
             const address = await addressRepo.findOne({ where: { addressId: Number(id), user: { userId: userId } } });
@@ -163,7 +163,7 @@ export class UserController {
     static async setDefaultAddress(req: Request, res: Response) {
         try {
             const { id } = req.params;
-            const userId = (req as any).user.id;
+            const userId = (req as any).user.userId;
             const addressRepo = AppDataSource.getRepository(Address);
 
             const targetAddress = await addressRepo.findOne({

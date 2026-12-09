@@ -3,21 +3,9 @@ import { useDispatch } from 'react-redux';
 import { Link, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import * as z from 'zod';
 import { loginSuccess } from '../redux/slices/authSlice';
 import { loginAPI } from '../services/authService';
-
-
-const loginSchema = z.object({
-    email: z.string()
-        .min(1, "Vui lòng nhập email")
-        .email("Email sai định dạng (ví dụ: abc@gmail.com)"),
-    password: z.string()
-        .min(1, "Vui lòng nhập mật khẩu")
-        .min(8, "Mật khẩu phải có ít nhất 8 ký tự")
-});
-
-type LoginInput = z.infer<typeof loginSchema>;
+import { loginSchema, type LoginInput } from '../schemas/LoginSchema';
 
 const LoginPage = () => {
     const [serverError, setServerError] = React.useState('');
@@ -35,8 +23,8 @@ const LoginPage = () => {
     });
 
     const showpass = () => {
-        setShow((prev) => prev = !prev)
-    }
+        setShow((prev) => !prev);
+    };
     const onSubmit = async (data: LoginInput) => {
         setServerError('');
         try {
@@ -49,7 +37,6 @@ const LoginPage = () => {
             }));
             navigate('/');
         } catch (err: any) {
-            console.log("Login error:", err);
 
             if (err.response && err.response.data && err.response.data.message) {
                 setServerError(err.response.data.message);

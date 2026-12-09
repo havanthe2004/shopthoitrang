@@ -228,7 +228,7 @@ const ChatWidget: React.FC = () => {
         socketRef.current.emit('sendMessage', {
             conversationId,
             senderType: 'user',
-            senderId: currentUser.id,
+            senderId: currentUser.userId,
             content: inputText,
             messageType: 'text'
         });
@@ -276,7 +276,7 @@ const ChatWidget: React.FC = () => {
         socketRef.current.emit('sendMessage', {
             conversationId,
             senderType: 'user',
-            senderId: currentUser.id,
+            senderId: currentUser.userId,
             content: `Tôi muốn hỏi về sản phẩm "${product.name}"`,
             messageType: 'product',
             productData: productPayload

@@ -162,11 +162,10 @@ const Header = () => {
                 </div>
             </div>
 
-            <div className={`relative z-40 bg-white/95 backdrop-blur-md transition-all duration-300 border-b border-gray-100 ${
-                scrolled ? 'shadow-md py-2.5' : 'py-3.5'
-            }`}>
+            <div className={`relative z-40 bg-white/95 backdrop-blur-md transition-all duration-300 border-b border-gray-100 ${scrolled ? 'shadow-md py-2.5' : 'py-3.5'
+                }`}>
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 flex items-center justify-between gap-4">
-                    
+
                     <div className="flex items-center gap-2.5 sm:gap-3">
                         {location.pathname !== '/' && (
                             <button
@@ -527,8 +526,8 @@ const Header = () => {
                         </li>
                         <li>
                             <Link
-                                to=""
-                                className="inline-block py-3.5 text-gray-400 hover:text-red-600 transition-colors"
+                                to="/contact"
+                                className="inline-block py-3.5 hover:text-red-600 transition-colors relative after:absolute after:bottom-0 after:left-0 after:right-0 after:h-[2px] after:bg-red-600 after:scale-x-0 hover:after:scale-x-100 after:transition-transform"
                             >
                                 Liên hệ
                             </Link>
@@ -588,9 +587,8 @@ const Header = () => {
                                                 className="p-1 text-gray-400 hover:text-black"
                                             >
                                                 <ChevronDown
-                                                    className={`w-4 h-4 transition-transform duration-200 ${
-                                                        openMobileCategory === parent.categoryId ? 'rotate-180 text-red-600' : ''
-                                                    }`}
+                                                    className={`w-4 h-4 transition-transform duration-200 ${openMobileCategory === parent.categoryId ? 'rotate-180 text-red-600' : ''
+                                                        }`}
                                                 />
                                             </button>
                                         )}
@@ -619,6 +617,14 @@ const Header = () => {
                                 className="flex items-center justify-between p-3 rounded-xl font-bold text-sm text-gray-800 hover:bg-gray-50 transition-colors"
                             >
                                 <span>Tin tức</span>
+                            </Link>
+
+                            <Link
+                                to="/contact"
+                                onClick={() => setIsMenuOpen(false)}
+                                className="flex items-center justify-between p-3 rounded-xl font-bold text-sm text-gray-800 hover:bg-gray-50 transition-colors"
+                            >
+                                <span>Liên hệ</span>
                             </Link>
 
                             <a
@@ -688,4 +694,4 @@ const Header = () => {
     );
 };
 
-export default Header;
+export default Header;

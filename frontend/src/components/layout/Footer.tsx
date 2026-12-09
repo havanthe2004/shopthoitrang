@@ -117,6 +117,11 @@ const Footer = () => {
                                     Đơn hàng của bạn
                                 </Link>
                             </li>
+                            <li>
+                                <Link to="/contact" className="hover:text-white transition-colors">
+                                    Liên hệ
+                                </Link>
+                            </li>
                         </ul>
                     </div>
 

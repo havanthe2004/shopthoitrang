@@ -30,11 +30,8 @@ export const initializeSocket = (io: Server) => {
     setIO(io);
 
     io.on("connection", (socket: Socket) => {
-        console.log("Client connected:", socket.id);
-
         socket.on("joinRoom", (conversationId: string) => {
             socket.join(`room_${conversationId}`);
-            console.log(`Socket ${socket.id} joined room_${conversationId}`);
         });
 
         socket.on("switchChatMode", async (data: {
@@ -208,7 +205,6 @@ export const initializeSocket = (io: Server) => {
         });
 
         socket.on("disconnect", () => {
-            console.log("Client disconnected:", socket.id);
         });
     });
 };

@@ -125,7 +125,6 @@ NGUYÊN TẮC GHI NHỚ THÔNG TIN KHÁCH HÀNG TỪ LỊCH SỬ TRÒ CHUYỆN (
             const result = await model.generateContent(context);
             const response = await result.response;
             const text = response.text();
-            console.log(context);
 
             return text;
         } catch (error: any) {
