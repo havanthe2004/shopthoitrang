@@ -8,8 +8,8 @@ interface AuthState {
 }
 
 const initialState: AuthState = {
-  currentUser: (typeof window !== 'undefined' && localStorage.getItem('user')) 
-    ? JSON.parse(localStorage.getItem('user') as string) as UserInfo 
+  currentUser: (typeof window !== 'undefined' && localStorage.getItem('user'))
+    ? JSON.parse(localStorage.getItem('user') as string) as UserInfo
     : null,
   token: localStorage.getItem('token'),
 };
@@ -18,7 +18,7 @@ const authSlice = createSlice({
   name: 'auth',
   initialState,
   reducers: {
-    loginSuccess: (state, action: PayloadAction<{ user: any, token: string, refreshToken: string }>) => {
+    loginSuccess: (state, action: PayloadAction<{ user: UserInfo, token: string, refreshToken: string }>) => {
       state.currentUser = action.payload.user;
       state.token = action.payload.token;
       localStorage.setItem('user', JSON.stringify(action.payload.user));
