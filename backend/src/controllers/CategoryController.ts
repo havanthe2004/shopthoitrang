@@ -9,14 +9,16 @@ export class CategoryController {
             const categoryRepo = AppDataSource.getRepository(Category);
             const tree = await categoryRepo.find({
                 where: { parent: IsNull(), isActive: true },
-                relations: ['children'], 
+                relations: ['children'],
                 order: {
-                    sortOrder: 'ASC', 
+                    sortOrder: 'ASC',
                     children: {
-                        sortOrder: 'ASC' 
+                        sortOrder: 'ASC'
                     }
                 }
             });
+
+            console.log(tree);
             return res.json(tree);
         } catch (err) {
             return res.status(500).json({ message: "Lỗi lấy cây danh mục" });

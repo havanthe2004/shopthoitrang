@@ -4,6 +4,7 @@ import { Order } from "../models/Order";
 import { OrderItem } from "../models/OrderItem";
 import { CartItem } from "../models/CartItem";
 import { Product } from "../models/Product";
+import { ProductVariant } from "../models/ProductVariant";
 import { PaymentTransaction } from "../models/PaymentTransaction";
 import { vnpay, vnpayConfig } from "../config/vnpay.config";
 import { ProductCode, VnpLocale, dateFormat } from "vnpay";
@@ -178,69 +179,90 @@ export class OrderController {
             }
 
             if (paymentMethod === "VNPAY") {
-                const cartItemRepo = AppDataSource.getRepository(CartItem);
-                const cartItems = await cartItemRepo
-                    .createQueryBuilder("item")
-                    .innerJoin("item.cart", "cart")
-                    .innerJoin("cart.user", "user")
-                    .leftJoinAndSelect("item.variant", "variant")
-                    .leftJoinAndSelect("variant.product", "product")
-                    .leftJoinAndSelect("variant.color", "color")
-                    .where("user.userId = :userId", { userId })
-                    .andWhere("variant.productVariantId IN (:...ids)", { ids: selectedIds })
-                    .getMany();
+                const queryRunner = AppDataSource.createQueryRunner();
+                await queryRunner.connect();
+                await queryRunner.startTransaction();
 
-                if (cartItems.length === 0) {
-                    return res.status(400).json({ message: "Không tìm thấy sản phẩm trong giỏ hàng" });
+                let txnRef = "";
+                let calculatedTotalPrice = 0;
+
+                try {
+                    const cartItems = await queryRunner.manager
+                        .createQueryBuilder(CartItem, "item")
+                        .innerJoin("item.cart", "cart")
+                        .innerJoin("cart.user", "user")
+                        .leftJoinAndSelect("item.variant", "variant")
+                        .leftJoinAndSelect("variant.product", "product")
+                        .leftJoinAndSelect("variant.color", "color")
+                        .leftJoinAndSelect("color.images", "images")
+                        .setLock("pessimistic_write")
+                        .where("user.userId = :userId", { userId })
+                        .andWhere("variant.productVariantId IN (:...ids)", { ids: selectedIds })
+                        .getMany();
+
+                    if (cartItems.length === 0) {
+                        throw new Error("Không tìm thấy sản phẩm trong giỏ hàng");
+                    }
+
+                    for (const item of cartItems) {
+                        const variant = item.variant;
+                        const product = variant?.product;
+                        const color = variant?.color;
+
+                        if (!product || !product.isActive) {
+                            throw new Error(`Sản phẩm "${product?.name || 'này'}" hiện đã bị ẩn hoặc ngừng kinh doanh. Vui lòng bỏ chọn khỏi giỏ hàng.`);
+                        }
+
+                        if (!variant || !variant.isActive || (color && !color.isActive)) {
+                            throw new Error(`Phiên bản sản phẩm "${product.name}" hiện không khả dụng hoặc đã bị ẩn. Vui lòng bỏ chọn khỏi giỏ hàng.`);
+                        }
+
+                        if (variant.stock < item.quantity) {
+                            throw new Error(`Sản phẩm "${product.name}" không đủ số lượng trong kho`);
+                        }
+
+                        variant.stock -= item.quantity;
+                        await queryRunner.manager.save(variant);
+                    }
+
+                    calculatedTotalPrice = cartItems.reduce((sum, item) => {
+                        return sum + (Number(item.variant.price) * item.quantity);
+                    }, 0);
+
+                    txnRef = `${Date.now()}${userId}${Math.floor(1000 + Math.random() * 9000)}`;
+
+                    const transaction = queryRunner.manager.create(PaymentTransaction, {
+                        txnRef,
+                        userId,
+                        amount: calculatedTotalPrice,
+                        status: "pending",
+                        orderPayload: {
+                            selectedIds,
+                            receiverName,
+                            phone,
+                            address,
+                            totalPrice: calculatedTotalPrice,
+                            note: note || "",
+                            reservedItems: cartItems.map((i) => ({
+                                variantId: i.variant.productVariantId,
+                                quantity: i.quantity,
+                                price: Number(i.variant.price),
+                                productName: i.variant?.product?.name || "Sản phẩm thời trang",
+                                colorName: i.variant?.color?.color || "Mặc định",
+                                size: i.variant?.size || "",
+                                image: i.variant?.color?.images?.[0]?.url || ""
+                            }))
+                        }
+                    });
+
+                    await queryRunner.manager.save(transaction);
+                    await queryRunner.commitTransaction();
+                } catch (err: any) {
+                    await queryRunner.rollbackTransaction();
+                    return res.status(400).json({ message: err.message || "Không thể tạo giao dịch thanh toán." });
+                } finally {
+                    await queryRunner.release();
                 }
-
-                for (const item of cartItems) {
-                    const variant = item.variant;
-                    const product = variant?.product;
-                    const color = variant?.color;
-
-                    if (!product || !product.isActive) {
-                        return res.status(400).json({
-                            message: `Sản phẩm "${product?.name || 'này'}" hiện đã bị ẩn hoặc ngừng kinh doanh. Vui lòng bỏ chọn khỏi giỏ hàng.`
-                        });
-                    }
-
-                    if (!variant || !variant.isActive || (color && !color.isActive)) {
-                        return res.status(400).json({
-                            message: `Phiên bản sản phẩm "${product.name}" hiện không khả dụng hoặc đã bị ẩn. Vui lòng bỏ chọn khỏi giỏ hàng.`
-                        });
-                    }
-
-                    if (variant.stock < item.quantity) {
-                        return res.status(400).json({
-                            message: `Sản phẩm "${product.name}" không đủ số lượng trong kho`
-                        });
-                    }
-                }
-
-                const calculatedTotalPrice = cartItems.reduce((sum, item) => {
-                    return sum + (Number(item.variant.price) * item.quantity);
-                }, 0);
-
-                const txnRef = `${Date.now()}${userId}${Math.floor(1000 + Math.random() * 9000)}`;
-
-                const transactionRepo = AppDataSource.getRepository(PaymentTransaction);
-                const transaction = transactionRepo.create({
-                    txnRef,
-                    userId,
-                    amount: calculatedTotalPrice,
-                    status: "pending",
-                    orderPayload: {
-                        selectedIds,
-                         receiverName,
-                        phone,
-                        address,
-                        totalPrice: calculatedTotalPrice,
-                        note: note || ""
-                    }
-                });
-
-                await transactionRepo.save(transaction);
 
                 const rawIp = req.headers["x-forwarded-for"] || req.socket.remoteAddress || req.ip || "127.0.0.1";
                 let clientIp = typeof rawIp === "string" ? rawIp.split(",")[0].trim() : "127.0.0.1";
@@ -248,8 +270,7 @@ export class OrderController {
                     clientIp = "127.0.0.1";
                 }
 
-                const tomorrow = new Date();
-                tomorrow.setDate(tomorrow.getDate() + 1);
+                const expireDate = new Date(Date.now() + 15 * 60 * 1000);
 
                 const paymentUrl = vnpay.buildPaymentUrl({
                     vnp_Amount: calculatedTotalPrice,
@@ -260,7 +281,7 @@ export class OrderController {
                     vnp_ReturnUrl: vnpayConfig.vnp_ReturnUrl,
                     vnp_Locale: VnpLocale.VN,
                     vnp_CreateDate: dateFormat(new Date()),
-                    vnp_ExpireDate: dateFormat(tomorrow),
+                    vnp_ExpireDate: dateFormat(expireDate),
                 });
 
                 return res.json({
@@ -294,47 +315,44 @@ export class OrderController {
         await queryRunner.startTransaction();
 
         try {
-            const { selectedIds, receiverName, phone, address, note } = transaction.orderPayload;
-            const userId = transaction.userId;
-
-            const cartItems = await queryRunner.manager
-                .createQueryBuilder(CartItem, "item")
-                .innerJoin("item.cart", "cart")
-                .innerJoin("cart.user", "user")
-                .leftJoinAndSelect("item.variant", "variant")
-                .leftJoinAndSelect("variant.product", "product")
-                .leftJoinAndSelect("variant.color", "color")
-                .leftJoinAndSelect("color.images", "images")
+            const lockedTx = await queryRunner.manager
+                .createQueryBuilder(PaymentTransaction, "tx")
                 .setLock("pessimistic_write")
-                .where("user.userId = :userId", { userId })
-                .andWhere("variant.productVariantId IN (:...ids)", { ids: selectedIds })
-                .getMany();
+                .where("tx.txnRef = :txnRef", { txnRef: transaction.txnRef })
+                .getOne();
 
-            if (cartItems.length === 0) {
-                throw new Error("Không tìm thấy sản phẩm trong giỏ hàng");
+            if (!lockedTx) {
+                throw new Error("Không tìm thấy giao dịch thanh toán");
             }
 
-            const calculatedTotalPrice = cartItems.reduce((sum, item) => {
-                return sum + (Number(item.variant.price) * item.quantity);
-            }, 0);
-
-            for (const item of cartItems) {
-                const variant = item.variant;
-                const product = variant?.product;
-                const color = variant?.color;
-
-                if (!product || !product.isActive) {
-                    throw new Error(`Sản phẩm "${product?.name || 'này'}" hiện đã bị ẩn hoặc ngừng kinh doanh.`);
-                }
-
-                if (!variant || !variant.isActive || (color && !color.isActive)) {
-                    throw new Error(`Phiên bản sản phẩm "${product.name}" hiện không khả dụng hoặc đã bị ẩn.`);
-                }
-
-                if (variant.stock < item.quantity) {
-                    throw new Error(`Sản phẩm "${product.name}" không đủ số lượng trong kho`);
+            if (lockedTx.status === "success" && lockedTx.orderId) {
+                const existingOrder = await queryRunner.manager.findOne(Order, {
+                    where: { orderId: lockedTx.orderId },
+                    relations: ["items"]
+                });
+                if (existingOrder) {
+                    await queryRunner.commitTransaction();
+                    return existingOrder;
                 }
             }
+
+            const { selectedIds, receiverName, phone, address, note } = lockedTx.orderPayload;
+            const reservedItems: Array<{
+                variantId: number;
+                quantity: number;
+                price: number;
+                productName: string;
+                colorName: string;
+                size: string;
+                image: string;
+            }> = (lockedTx.orderPayload as any)?.reservedItems || [];
+            const userId = lockedTx.userId;
+
+            if (reservedItems.length === 0) {
+                throw new Error("Không tìm thấy thông tin sản phẩm trong giao dịch");
+            }
+
+            const calculatedTotalPrice = Number(lockedTx.amount);
 
             const order = queryRunner.manager.create(Order, {
                 user: { userId },
@@ -350,36 +368,45 @@ export class OrderController {
 
             const savedOrder = await queryRunner.manager.save(order);
 
-            for (const item of cartItems) {
-                item.variant.stock -= item.quantity;
-                await queryRunner.manager.save(item.variant);
+            for (const item of reservedItems) {
+                const variant = await queryRunner.manager.findOne(ProductVariant, {
+                    where: { productVariantId: item.variantId },
+                    relations: ["product"]
+                });
 
-                const product = item.variant.product;
-                product.sold += item.quantity;
-                await queryRunner.manager.save(Product, product);
+                if (variant?.product) {
+                    variant.product.sold += item.quantity;
+                    await queryRunner.manager.save(Product, variant.product);
+                }
 
                 const orderItem = queryRunner.manager.create(OrderItem, {
                     order: savedOrder,
-                    variant: item.variant,
+                    variant: variant || ({ productVariantId: item.variantId } as ProductVariant),
                     quantity: item.quantity,
-                    price: item.variant.price,
-                    productName: item.variant?.product?.name || "Sản phẩm thời trang",
-                    colorName: item.variant?.color?.color || "Mặc định",
-                    size: item.variant?.size || "",
-                    image: item.variant?.color?.images?.[0]?.url || ""
+                    price: item.price,
+                    productName: item.productName || "Sản phẩm thời trang",
+                    colorName: item.colorName || "Mặc định",
+                    size: item.size || "",
+                    image: item.image || ""
                 });
                 await queryRunner.manager.save(orderItem);
             }
 
-            await queryRunner.manager.delete(
-                CartItem,
-                cartItems.map(i => i.cartItemId)
-            );
+            if (selectedIds && selectedIds.length > 0) {
+                await queryRunner.manager
+                    .createQueryBuilder()
+                    .delete()
+                    .from(CartItem)
+                    .where("cartId IN (SELECT cartId FROM carts WHERE userId = :userId)", { userId })
+                    .andWhere("productVariantId IN (:...ids)", { ids: selectedIds })
+                    .execute()
+                    .catch(() => { /* ignore if cart items already removed */ });
+            }
 
-            transaction.status = "success";
-            transaction.orderId = savedOrder.orderId;
-            transaction.responseCode = responseCode;
-            await queryRunner.manager.save(transaction);
+            lockedTx.status = "success";
+            lockedTx.orderId = savedOrder.orderId;
+            lockedTx.responseCode = responseCode;
+            await queryRunner.manager.save(lockedTx);
 
             await queryRunner.commitTransaction();
 
@@ -400,6 +427,70 @@ export class OrderController {
             throw error;
         } finally {
             await queryRunner.release();
+        }
+    }
+
+    private static async releaseReservedStockAndFailTransaction(txnRef: string, responseCode: string) {
+        const queryRunner = AppDataSource.createQueryRunner();
+        await queryRunner.connect();
+        await queryRunner.startTransaction();
+
+        try {
+            const lockedTx = await queryRunner.manager
+                .createQueryBuilder(PaymentTransaction, "tx")
+                .setLock("pessimistic_write")
+                .where("tx.txnRef = :txnRef", { txnRef })
+                .getOne();
+
+            if (!lockedTx || lockedTx.status !== "pending") {
+                await queryRunner.commitTransaction();
+                return;
+            }
+
+            lockedTx.status = "failed";
+            lockedTx.responseCode = responseCode;
+            await queryRunner.manager.save(lockedTx);
+
+            const reservedItems: Array<{ variantId: number; quantity: number }> =
+                (lockedTx.orderPayload as any)?.reservedItems || [];
+
+            for (const item of reservedItems) {
+                const variant = await queryRunner.manager
+                    .createQueryBuilder(ProductVariant, "v")
+                    .setLock("pessimistic_write")
+                    .where("v.productVariantId = :id", { id: item.variantId })
+                    .getOne();
+
+                if (variant) {
+                    variant.stock += item.quantity;
+                    await queryRunner.manager.save(variant);
+                }
+            }
+
+            await queryRunner.commitTransaction();
+        } catch (error) {
+            await queryRunner.rollbackTransaction();
+            console.error(`Lỗi hoàn kho giao dịch VNPAY ${txnRef}:`, error);
+        } finally {
+            await queryRunner.release();
+        }
+    }
+
+    static async cleanupExpiredVnpayTransactions() {
+        try {
+            const expireThreshold = new Date(Date.now() - 15 * 60 * 1000);
+            const transactionRepo = AppDataSource.getRepository(PaymentTransaction);
+            const expiredTxs = await transactionRepo
+                .createQueryBuilder("tx")
+                .where("tx.status = :status", { status: "pending" })
+                .andWhere("tx.createdAt < :expireThreshold", { expireThreshold })
+                .getMany();
+
+            for (const tx of expiredTxs) {
+                await OrderController.releaseReservedStockAndFailTransaction(tx.txnRef, "EXPIRED");
+            }
+        } catch (error) {
+            console.error("Lỗi dọn dẹp giao dịch VNPAY quá hạn:", error);
         }
     }
 
@@ -432,9 +523,7 @@ export class OrderController {
             }
 
             if (responseCode !== "00") {
-                transaction.status = "failed";
-                transaction.responseCode = responseCode;
-                await transactionRepo.save(transaction);
+                await OrderController.releaseReservedStockAndFailTransaction(txnRef, responseCode);
                 return res.json({ RspCode: "00", Message: "Confirm Success" });
             }
 
@@ -473,9 +562,7 @@ export class OrderController {
             }
 
             if (responseCode !== "00") {
-                transaction.status = "failed";
-                transaction.responseCode = responseCode;
-                await transactionRepo.save(transaction);
+                await OrderController.releaseReservedStockAndFailTransaction(txnRef, responseCode);
 
                 const message = getVnpayResponseMessage(responseCode);
                 return res.redirect(
@@ -545,10 +632,15 @@ export class OrderController {
             const userId = req.user?.userId;
             const { orderId } = req.params;
 
-            const order = await queryRunner.manager.findOne(Order, {
-                where: { orderId: Number(orderId), user: { userId } },
-                relations: ["items", "items.variant", "items.variant.product"]
-            });
+            const order = await queryRunner.manager
+                .createQueryBuilder(Order, "order")
+                .leftJoinAndSelect("order.items", "items")
+                .leftJoinAndSelect("items.variant", "variant")
+                .leftJoinAndSelect("variant.product", "product")
+                .setLock("pessimistic_write")
+                .where("order.orderId = :orderId", { orderId: Number(orderId) })
+                .andWhere("order.userId = :userId", { userId })
+                .getOne();
 
             if (!order) {
                 return res.status(404).json({ message: "Không tìm thấy đơn hàng" });

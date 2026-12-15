@@ -338,7 +338,6 @@ export class AdminProductController {
                 size: v.size,
                 price: Number(v.price),
                 costPrice: v.costPrice !== undefined ? Number(v.costPrice) : 0,
-                stock: Number(v.stock),
                 sku: skuCode,
                 isActive: v.isActive !== undefined ? Boolean(v.isActive) : true
               });

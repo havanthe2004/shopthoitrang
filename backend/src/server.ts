@@ -17,6 +17,7 @@ import chatRoutes from "./routes/chat.routes";
 import brandRoutes from "./routes/brand.routes";
 import fitRoutes from "./routes/fit.routes";
 import { initializeSocket } from "./socket/chat.socket";
+import { OrderController } from "./controllers/OrderController";
 
 
 import adminAuthRoutes from './routes/adminAuth.routes';
@@ -72,6 +73,9 @@ AppDataSource.initialize()
     .then(async () => {
         console.log("✅ Kết nối databse thành công!");
         await seedAdmin();
+        setInterval(() => {
+            OrderController.cleanupExpiredVnpayTransactions();
+        }, 60 * 1000);
         httpServer.listen(process.env.PORT, () => {
             console.log(` Server đang chạy ở ${process.env.PORT} `);
         });

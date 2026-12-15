@@ -17,7 +17,7 @@ export class AiChatService {
             const historyMessages = await messageRepo.find({
                 where: { conversation: { id: conversationId } },
                 order: { createdAt: "DESC" },
-                take: 20
+                take: 10
             });
             historyMessages.reverse();
 
@@ -25,7 +25,7 @@ export class AiChatService {
             const products = await productRepo.find({
                 where: { isActive: true },
                 relations: ["variants", "variants.color", "category", "brand", "fit"],
-                take: 100
+                take: 20
             });
 
             let productInfo = "Danh sách sản phẩm và các phiên bản đang kinh doanh tại cửa hàng:\n";
@@ -39,8 +39,6 @@ export class AiChatService {
                 ].filter(Boolean).join(', ');
                 const specText = specs ? ` [${specs}]` : '';
 
-                // Lọc chặt chẽ: chỉ giữ lại các biến thể đang kinh doanh (isActive = true)
-                // VÀ màu sắc tương ứng cũng phải đang hoạt động (color.isActive = true)
                 const activeVariants = (p.variants || []).filter((v: any) =>
                     v.isActive === true && (!v.color || v.color.isActive === true)
                 );
