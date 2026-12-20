@@ -18,7 +18,6 @@ export class CategoryController {
                 }
             });
 
-            console.log(tree);
             return res.json(tree);
         } catch (err) {
             return res.status(500).json({ message: "Lỗi lấy cây danh mục" });

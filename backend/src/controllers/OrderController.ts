@@ -53,7 +53,6 @@ export class OrderController {
 
             const {
                 selectedIds,
-                totalPrice,
                 receiverName,
                 phone,
                 address,
