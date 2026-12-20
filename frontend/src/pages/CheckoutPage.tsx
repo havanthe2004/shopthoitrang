@@ -403,12 +403,11 @@ const CheckoutPage = () => {
                                         }`}
                                 >
                                     <div className="flex items-start justify-between">
-                                        <div className="h-10 px-2 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-center">
-                                            <img
-                                                src="https://sandbox.vnpayment.vn/paymentv2/Images/brands/logo-vnpay.png"
-                                                alt="VNPAY"
-                                                className="h-6 object-contain"
-                                            />
+                                        <div className="h-10 px-2.5 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-center">
+                                            <span className="font-black text-sm tracking-tight leading-none select-none">
+                                                <span className="text-[#005BAA]">VN</span>
+                                                <span className="text-[#ED1C24]">PAY</span>
+                                            </span>
                                         </div>
                                         <div
                                             className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${paymentMethod === 'VNPAY' ? 'border-slate-900 bg-slate-900' : 'border-slate-300'
