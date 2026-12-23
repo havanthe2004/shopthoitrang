@@ -162,8 +162,7 @@ const Header = () => {
                 </div>
             </div>
 
-            <div className={`relative z-40 bg-white/95 backdrop-blur-md transition-all duration-300 border-b border-gray-100 ${scrolled ? 'shadow-md py-2.5' : 'py-3.5'
-                }`}>
+            <div className={`relative z-40 bg-white/95 backdrop-blur-md transition-all duration-300 border-b border-gray-100 ${scrolled ? 'shadow-md py-2.5' : 'py-3.5'}`}>
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 flex items-center justify-between gap-4">
 
                     <div className="flex items-center gap-2.5 sm:gap-3">
@@ -536,6 +535,7 @@ const Header = () => {
                 </div>
             </nav>
 
+            {/* điện thoại */}
             {isMenuOpen && (
                 <div className="fixed inset-0 z-[2000] md:hidden">
                     <div

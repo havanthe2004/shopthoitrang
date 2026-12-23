@@ -58,7 +58,7 @@ const HomeBanner = () => {
         },
         {
             icon: RotateCcw,
-            title: "Đổi trả trong 30 ngày",
+            title: "Đổi trả trong 7 ngày",
             desc: "Thủ tục nhanh chóng, dễ dàng"
         },
         {
@@ -74,7 +74,7 @@ const HomeBanner = () => {
     ];
 
     const settings = {
-        dots: false, 
+        dots: false,
         infinite: true,
         speed: 900,
         slidesToShow: 1,
@@ -110,7 +110,7 @@ const HomeBanner = () => {
             .then(data => {
                 if (data?.phone) setHotline(data.phone);
             })
-            .catch(() => {});
+            .catch(() => { });
     }, []);
 
     const displayBanners = banners.length > 0 ? banners : DEFAULT_BANNERS;
@@ -238,11 +238,10 @@ const HomeBanner = () => {
                                     type="button"
                                     onClick={() => sliderRef.current?.slickGoTo(i)}
                                     aria-label={`Đi tới slide ${i + 1}`}
-                                    className={`h-2 rounded-full transition-all duration-500 focus:outline-none ${
-                                        currentSlide === i
-                                            ? 'w-8 bg-red-600 shadow-md shadow-red-600/50'
-                                            : 'w-2 bg-white/40 hover:bg-white/70'
-                                    }`}
+                                    className={`h-2 rounded-full transition-all duration-500 focus:outline-none ${currentSlide === i
+                                        ? 'w-8 bg-red-600 shadow-md shadow-red-600/50'
+                                        : 'w-2 bg-white/40 hover:bg-white/70'
+                                        }`}
                                 />
                             ))}
                         </div>
@@ -258,9 +257,8 @@ const HomeBanner = () => {
                             return (
                                 <div
                                     key={idx}
-                                    className={`flex items-center gap-3.5 ${
-                                        idx > 0 ? 'pt-3 sm:pt-0 sm:pl-4 lg:pl-6' : ''
-                                    }`}
+                                    className={`flex items-center gap-3.5 ${idx > 0 ? 'pt-3 sm:pt-0 sm:pl-4 lg:pl-6' : ''
+                                        }`}
                                 >
                                     <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-neutral-900 text-white flex items-center justify-center shrink-0 shadow-sm transition-transform duration-300 hover:scale-110 hover:bg-red-600">
                                         <IconComponent className="w-5 h-5" />
@@ -283,4 +281,4 @@ const HomeBanner = () => {
     );
 };
 
-export default HomeBanner;
+export default HomeBanner;

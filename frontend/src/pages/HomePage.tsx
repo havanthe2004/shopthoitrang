@@ -25,7 +25,8 @@ const HomePage = () => {
 
                 setCategories(catData);
                 setBestSellers(prodData);
-                setLatestPosts(postData.data || postData);
+                setLatestPosts(postData.data);
+
             } catch (err) {
                 console.error("Lỗi tải dữ liệu trang chủ:", err);
             } finally {

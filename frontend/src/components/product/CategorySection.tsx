@@ -22,8 +22,12 @@ const CategorySection = ({ parentCategory }: CategorySectionProps) => {
     const hasMultipleSubs = children.length > 1;
     const isSingleChild = children.length === 1;
 
-    const initialSlug = hasMultipleSubs 
-        ? parentCategory.slug 
+    console.log(children);
+    console.log(hasMultipleSubs);
+    console.log(isSingleChild);
+
+    const initialSlug = hasMultipleSubs
+        ? parentCategory.slug
         : (isSingleChild ? children[0].slug : parentCategory.slug);
 
     const [activeSlug, setActiveSlug] = useState<string>(initialSlug);
@@ -31,11 +35,13 @@ const CategorySection = ({ parentCategory }: CategorySectionProps) => {
     const [loading, setLoading] = useState(false);
 
     useEffect(() => {
-        const nextSlug = hasMultipleSubs 
-            ? parentCategory.slug 
+        const nextSlug = hasMultipleSubs
+            ? parentCategory.slug
             : (isSingleChild ? children[0].slug : parentCategory.slug);
         setActiveSlug(nextSlug);
+        console.log(nextSlug);
     }, [parentCategory.slug, hasMultipleSubs, isSingleChild]);
+
 
     useEffect(() => {
         if (!activeSlug) return;
@@ -92,11 +98,10 @@ const CategorySection = ({ parentCategory }: CategorySectionProps) => {
                         <button
                             type="button"
                             onClick={() => setActiveSlug(parentCategory.slug)}
-                            className={`px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-wider transition-all whitespace-nowrap cursor-pointer ${
-                                activeSlug === parentCategory.slug
-                                    ? 'bg-neutral-900 text-white shadow-xs'
-                                    : 'bg-neutral-100 text-neutral-600 hover:text-neutral-900 hover:bg-neutral-200'
-                            }`}
+                            className={`px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-wider transition-all whitespace-nowrap cursor-pointer ${activeSlug === parentCategory.slug
+                                ? 'bg-neutral-900 text-white shadow-xs'
+                                : 'bg-neutral-100 text-neutral-600 hover:text-neutral-900 hover:bg-neutral-200'
+                                }`}
                         >
                             Tất cả
                         </button>
@@ -108,11 +113,10 @@ const CategorySection = ({ parentCategory }: CategorySectionProps) => {
                                     key={sub.categoryId}
                                     type="button"
                                     onClick={() => setActiveSlug(sub.slug)}
-                                    className={`px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-wider transition-all whitespace-nowrap cursor-pointer ${
-                                        isActive
-                                            ? 'bg-neutral-900 text-white shadow-xs'
-                                            : 'bg-neutral-100 text-neutral-600 hover:text-neutral-900 hover:bg-neutral-200'
-                                    }`}
+                                    className={`px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-wider transition-all whitespace-nowrap cursor-pointer ${isActive
+                                        ? 'bg-neutral-900 text-white shadow-xs'
+                                        : 'bg-neutral-100 text-neutral-600 hover:text-neutral-900 hover:bg-neutral-200'
+                                        }`}
                                 >
                                     {sub.name}
                                 </button>

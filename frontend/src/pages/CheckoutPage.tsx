@@ -32,9 +32,10 @@ const CheckoutPage = () => {
     const navigate = useNavigate();
     const dispatch = useDispatch();
 
-    const [paymentMethod, setPaymentMethod] = useState<'COD' | 'VNPAY'>(
-        (localStorage.getItem('temp_payment') as 'COD' | 'VNPAY') || 'COD'
-    );
+    const [paymentMethod, setPaymentMethod] = useState<'COD' | 'VNPAY'>(() => {
+        const saved = localStorage.getItem('temp_payment');
+        return saved === 'VNPAY' ? 'VNPAY' : 'COD';
+    });
     const [note, setNote] = useState(localStorage.getItem('temp_note') || '');
     const [addresses, setAddresses] = useState<any[]>([]);
     const [selectedAddress, setSelectedAddress] = useState<any>(null);
@@ -51,7 +52,7 @@ const CheckoutPage = () => {
             .then(data => {
                 if (data?.phone) setHotline(data.phone);
             })
-            .catch(() => {});
+            .catch(() => { });
     }, []);
 
     useEffect(() => {
@@ -90,7 +91,7 @@ const CheckoutPage = () => {
     };
 
     const handleConfirmOrder = async () => {
-        if (isLoading) return; 
+        if (isLoading) return;
         if (!selectedAddress) {
             toast.warning("Vui lòng chọn hoặc thêm địa chỉ nhận hàng");
             return;
@@ -305,17 +306,15 @@ const CheckoutPage = () => {
                                                 <div
                                                     key={addr.addressId}
                                                     onClick={() => handleSelectAddress(addr)}
-                                                    className={`p-4 rounded-2xl border transition-all cursor-pointer flex items-center justify-between gap-3 ${
-                                                        isCurrent
+                                                    className={`p-4 rounded-2xl border transition-all cursor-pointer flex items-center justify-between gap-3 ${isCurrent
                                                             ? 'border-slate-900 bg-slate-50/80 shadow-xs ring-1 ring-slate-900/10'
                                                             : 'border-slate-200 hover:border-slate-300 bg-white'
-                                                    }`}
+                                                        }`}
                                                 >
                                                     <div className="flex items-center gap-3.5">
                                                         <div
-                                                            className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${
-                                                                isCurrent ? 'border-slate-900 bg-slate-900' : 'border-slate-300'
-                                                            }`}
+                                                            className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${isCurrent ? 'border-slate-900 bg-slate-900' : 'border-slate-300'
+                                                                }`}
                                                         >
                                                             {isCurrent && <div className="w-2 h-2 bg-white rounded-full" />}
                                                         </div>
@@ -369,20 +368,18 @@ const CheckoutPage = () => {
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div
                                     onClick={() => setPaymentMethod('COD')}
-                                    className={`p-5 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between gap-4 ${
-                                        paymentMethod === 'COD'
+                                    className={`p-5 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between gap-4 ${paymentMethod === 'COD'
                                             ? 'border-slate-900 bg-slate-50/70 shadow-sm ring-1 ring-slate-900/10'
                                             : 'border-slate-200 hover:border-slate-300 bg-white'
-                                    }`}
+                                        }`}
                                 >
                                     <div className="flex items-start justify-between">
                                         <div className="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center text-slate-800">
                                             <Banknote className="w-5 h-5 text-emerald-600" />
                                         </div>
                                         <div
-                                            className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${
-                                                paymentMethod === 'COD' ? 'border-slate-900 bg-slate-900' : 'border-slate-300'
-                                            }`}
+                                            className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${paymentMethod === 'COD' ? 'border-slate-900 bg-slate-900' : 'border-slate-300'
+                                                }`}
                                         >
                                             {paymentMethod === 'COD' && <div className="w-2 h-2 bg-white rounded-full" />}
                                         </div>
@@ -400,24 +397,21 @@ const CheckoutPage = () => {
 
                                 <div
                                     onClick={() => setPaymentMethod('VNPAY')}
-                                    className={`p-5 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between gap-4 ${
-                                        paymentMethod === 'VNPAY'
+                                    className={`p-5 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between gap-4 ${paymentMethod === 'VNPAY'
                                             ? 'border-slate-900 bg-slate-50/70 shadow-sm ring-1 ring-slate-900/10'
                                             : 'border-slate-200 hover:border-slate-300 bg-white'
-                                    }`}
+                                        }`}
                                 >
                                     <div className="flex items-start justify-between">
-                                        <div className="h-10 px-2 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-center">
-                                            <img
-                                                src="https://sandbox.vnpayment.vn/paymentv2/Images/brands/logo-vnpay.png"
-                                                alt="VNPAY"
-                                                className="h-6 object-contain"
-                                            />
+                                        <div className="h-10 px-2.5 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-center">
+                                            <span className="font-black text-sm tracking-tight leading-none select-none">
+                                                <span className="text-[#005BAA]">VN</span>
+                                                <span className="text-[#ED1C24]">PAY</span>
+                                            </span>
                                         </div>
                                         <div
-                                            className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${
-                                                paymentMethod === 'VNPAY' ? 'border-slate-900 bg-slate-900' : 'border-slate-300'
-                                            }`}
+                                            className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${paymentMethod === 'VNPAY' ? 'border-slate-900 bg-slate-900' : 'border-slate-300'
+                                                }`}
                                         >
                                             {paymentMethod === 'VNPAY' && <div className="w-2 h-2 bg-white rounded-full" />}
                                         </div>
@@ -533,11 +527,10 @@ const CheckoutPage = () => {
                                     type="button"
                                     onClick={() => setIsConfirmModalOpen(true)}
                                     disabled={isLoading || !selectedAddress}
-                                    className={`w-full py-4 px-6 rounded-2xl font-black uppercase text-xs sm:text-sm tracking-wider flex items-center justify-center gap-2.5 transition-all duration-300 shadow-md ${
-                                        isLoading || !selectedAddress
+                                    className={`w-full py-4 px-6 rounded-2xl font-black uppercase text-xs sm:text-sm tracking-wider flex items-center justify-center gap-2.5 transition-all duration-300 shadow-md ${isLoading || !selectedAddress
                                             ? 'bg-slate-200 text-slate-400 cursor-not-allowed shadow-none'
                                             : 'bg-slate-900 hover:bg-red-600 text-white hover:shadow-xl hover:shadow-red-600/20 active:scale-[0.99] cursor-pointer'
-                                    }`}
+                                        }`}
                                 >
                                     {isLoading ? (
                                         <>
@@ -669,11 +662,10 @@ const CheckoutPage = () => {
                                     type="button"
                                     onClick={handleConfirmOrder}
                                     disabled={isLoading}
-                                    className={`py-3 px-4 rounded-xl text-white font-bold text-xs uppercase tracking-wider shadow-md transition-all flex items-center justify-center gap-2 ${
-                                        isLoading
+                                    className={`py-3 px-4 rounded-xl text-white font-bold text-xs uppercase tracking-wider shadow-md transition-all flex items-center justify-center gap-2 ${isLoading
                                             ? 'bg-slate-400 cursor-not-allowed shadow-none'
                                             : 'bg-slate-900 hover:bg-red-600 hover:shadow-lg cursor-pointer'
-                                    }`}
+                                        }`}
                                 >
                                     {isLoading ? (
                                         <>

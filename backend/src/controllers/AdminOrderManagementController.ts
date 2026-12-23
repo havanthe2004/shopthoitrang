@@ -97,10 +97,14 @@ export class OrderManagementController {
             const { newStatus, cancelReason } = req.body;
             const adminId = (req as any).admin.adminId;
 
-            const order = await queryRunner.manager.findOne(Order, {
-                where: { orderId: Number(id) },
-                relations: ["items", "items.variant", "items.variant.product"]
-            });
+            const order = await queryRunner.manager
+                .createQueryBuilder(Order, "order")
+                .leftJoinAndSelect("order.items", "items")
+                .leftJoinAndSelect("items.variant", "variant")
+                .leftJoinAndSelect("variant.product", "product")
+                .setLock("pessimistic_write")
+                .where("order.orderId = :orderId", { orderId: Number(id) })
+                .getOne();
             if (!order) {
                 await queryRunner.rollbackTransaction();
                 return res.status(404).json({ message: "Không tìm thấy đơn" });
